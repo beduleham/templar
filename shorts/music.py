@@ -76,6 +76,20 @@ def tick():
     return np.sin(2 * np.pi * 1400 * t) * np.exp(-t * 70)
 
 
+def glock(f, d=0.6):
+    t = np.arange(int(SR * d)) / SR
+    return np.exp(-t * 7) * (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 4.07 * f * t) * np.exp(-t * 20))
+
+
+def sparkle():
+    out = np.zeros(int(SR * 0.7))
+    for k, n in enumerate([84, 88, 91, 96, 100]):
+        g = glock(midi(n + TR), 0.5)
+        i = int(k * 0.06 * SR)
+        out[i:i + len(g)] += g[: len(out) - i]
+    return out
+
+
 def whoosh(d=0.4):
     n = int(SR * d)
     x = rng.standard_normal(n)
@@ -88,11 +102,13 @@ def whoosh(d=0.4):
     return out * np.sin(np.pi * np.arange(n) / n) ** 2 * 0.9
 
 
-# 112 BPM, C - Am - F - G 아르페지오
-BPM = 112
+# 기본 112 BPM, C - Am - F - G 아르페지오 (shorts.html 의 MUSIC 으로 바꿀 수 있다)
+opt = meta.get("music") or {}
+BPM = opt.get("bpm", 112)
+TR = opt.get("transpose", 0)
 b = 60 / BPM
-chords = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]]
-roots = [36, 33, 29, 31]
+chords = [[n + TR for n in c] for c in [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]]]
+roots = [r + TR for r in [36, 33, 29, 31]]
 pattern = [0, 1, 2, 3, 2, 1, 2, 3]
 end = DUR - 1.2
 bar, t0 = 0, 0.0
@@ -106,6 +122,10 @@ while t0 < end:
         add(pluck(midi(note)), t, pan=(-0.3 if k % 2 else 0.3), gain=0.16)
         if t >= 0.9 and k % 2 == 1:
             add(hat(), t, pan=0.2, gain=0.35)
+        if t >= 0.9 and opt.get("shaker"):
+            add(hat(), t + b / 4, pan=-0.25, gain=0.18)
+        if opt.get("glock") and t >= 0.9 and k in (0, 3, 5):
+            add(glock(midi(c[(k * 2) % 4] + 24)), t, pan=0.15, gain=0.07)
     if t0 >= 0.9:
         for k in range(4):
             add(kick(), t0 + k * b, gain=0.42)
@@ -118,14 +138,16 @@ while t0 < end:
 
 for n in chords[0]:
     add(pluck(midi(n), 2.0), end, gain=0.12)
-add(bass(midi(36), 2.0), end, gain=0.2)
+add(bass(midi(36 + TR), 2.0), end, gain=0.2)
 
 # 효과음: 튀어나오는 요소엔 '뽁', 카드엔 '틱', 장면 전환엔 '휙'
 for c in meta["cues"]:
-    if c["a"] == "pop":
+    if c["a"] in ("pop", "zoom"):
         add(pop(760 + rng.integers(0, 240)), c["t"], gain=0.22)
     elif c["a"] == "left":
         add(tick(), c["t"], gain=0.14)
+    elif c["a"] == "confetti":
+        add(sparkle(), c["t"], gain=0.12)
 for s in meta["scenes"][1:]:
     add(whoosh(), s - 0.05, gain=0.35)
 

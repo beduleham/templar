@@ -1,5 +1,5 @@
 // shorts.html 을 30fps 프레임으로 찍어 ffmpeg 로 MP4(1080x1920) 를 만든다.
-// 사용법: node render.js <작업폴더> <출력.mp4>
+// 사용법: node render.js <작업폴더> <출력.mp4> [장면 HTML, 기본 shorts.html]
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
@@ -8,16 +8,17 @@ const path = require('path');
 const FPS = 30;
 const work = path.resolve(process.argv[2] || 'build');
 const out = path.resolve(process.argv[3] || 'gochugaru-shorts.mp4');
+const html = process.argv[4] || 'shorts.html';
 fs.mkdirSync(work, { recursive: true });
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.join(__dirname, 'shorts.html'));
+  await page.goto('file://' + path.join(__dirname, html));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1000);
 
-  const meta = await page.evaluate(() => ({ cues: window.CUES, scenes: window.SCENE_STARTS, dur: window.DURATION }));
+  const meta = await page.evaluate(() => ({ cues: window.CUES, scenes: window.SCENE_STARTS, dur: window.DURATION, music: window.MUSIC || null }));
   fs.writeFileSync(path.join(work, 'cues.json'), JSON.stringify(meta));
   const audio = path.join(work, 'audio.wav');
   execFileSync('python3', ['-I', path.join(__dirname, 'music.py'), path.join(work, 'cues.json'), audio], { stdio: 'inherit' });

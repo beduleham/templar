@@ -20,3 +20,12 @@
 ```bash
 node shorts/render.js /tmp/shorts-build shorts/gochugaru-shorts.mp4
 ```
+
+## 밝은 버전 (`shorts-bright.html` → `gochugaru-shorts-bright.mp4`)
+
+23.4초, 132BPM. 노랑·흰색·빨강·연노랑·민트·노랑 배경, 통통 튀는 등장, 박자에 맞춰 뛰는 마스코트,
+"맛은 다섯!"과 마지막 장면에 꽃가루. 음악 설정은 HTML의 `window.MUSIC`(bpm, transpose, shaker, glock).
+
+```bash
+node shorts/render.js /tmp/shorts-build2 shorts/gochugaru-shorts-bright.mp4 shorts-bright.html
+```

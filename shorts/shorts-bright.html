@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>고르는 고춧가루 쇼츠 (밝은 버전)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+  :root{
+    --red:#F0352B; --red-d:#C9241B; --ink:#2A2220; --body:#5A504A;
+    --sun:#FFD84D; --sun-l:#FFF4C2; --mint:#D9F5E4; --mint-d:#1FA463; --peach:#FFF1E8; --white:#FFFFFF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+  body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden}
+  .scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 80px;visibility:hidden;overflow:hidden}
+  [data-a]{opacity:0}
+  .dot{position:absolute;border-radius:50%}
+  .eyebrow{font-size:40px;font-weight:700}
+  .big{font-size:104px;line-height:1.2;font-weight:900;letter-spacing:-.04em}
+  .title{font-size:66px;font-weight:900;letter-spacing:-.03em;line-height:1.25}
+  .pill{display:inline-flex;padding:20px 38px;border-radius:999px;font-size:38px;font-weight:900}
+  .mascot{width:320px;height:320px;border-radius:50%;background:var(--white);display:flex;align-items:center;justify-content:center;box-shadow:0 22px 0 rgba(0,0,0,.08)}
+  .card{display:flex;align-items:center;gap:30px;width:100%;padding:34px 38px;border-radius:36px;background:var(--white);text-align:left;box-shadow:0 12px 0 rgba(42,34,32,.06)}
+  .card h3{font-size:48px;font-weight:900;letter-spacing:-.02em}
+  .card p{font-size:33px;color:var(--body);margin-top:6px;font-weight:500}
+  .ico{flex:none;width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900;color:var(--white)}
+  .row{display:flex;align-items:center;gap:28px;width:100%;padding:22px 34px;border-radius:32px;background:var(--white);text-align:left;box-shadow:0 10px 0 rgba(42,34,32,.05)}
+  .stick{flex:none;width:58px;height:150px;border-radius:12px;border:3px solid #EADCD3;background:#FFFDFB;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+  .fill{display:flex;align-items:center;justify-content:center;font-weight:900;font-size:34px;height:0}
+  .row .lv{font-size:28px;font-weight:700;color:#7A706A}
+  .row h3{font-size:52px;font-weight:900;letter-spacing:-.02em;line-height:1.15}
+  .row p{font-size:32px;color:var(--body);font-weight:500;margin-top:4px}
+  .row .emoji{margin-left:auto;font-size:30px;font-weight:900;padding:12px 22px;border-radius:999px}
+  .photo{width:100%;border-radius:36px;overflow:hidden;background:var(--white);box-shadow:0 12px 0 rgba(42,34,32,.06)}
+  .photo img{display:block;width:100%}
+  .photo figcaption{font-size:28px;color:#7A706A;padding:14px 24px 18px;text-align:left;font-weight:500}
+  .cta{display:inline-flex;align-items:center;padding:32px 70px;border-radius:999px;background:var(--red);color:var(--white);font-size:52px;font-weight:900;box-shadow:0 12px 0 var(--red-d)}
+  #confetti{position:absolute;inset:0;pointer-events:none;z-index:100}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. 질문 (노랑) -->
+<section class="scene" data-start="0" data-end="3.6" data-in="none" style="background:var(--sun)">
+  <span class="dot" data-spin="1" style="width:220px;height:220px;left:-60px;top:240px;background:#FFE88A"></span>
+  <span class="dot" data-spin="2" style="width:160px;height:160px;right:-30px;bottom:380px;background:#FFC93C"></span>
+  <span class="dot" data-spin="3" style="width:60px;height:60px;right:180px;top:300px;background:var(--red);opacity:.85"></span>
+  <p class="eyebrow" data-a="up" data-t="0.05" style="color:var(--red-d)">김치찌개 · 무생채 · 회무침</p>
+  <div class="mascot" data-a="pop" data-t="0.25" data-bob="jump" data-mood="hmm" style="margin:60px 0 70px"></div>
+  <h1 class="big">
+    <span data-a="up" data-t="0.75" style="display:block">요리는 다 다른데</span>
+    <span data-a="up" data-t="1.2" style="display:block">고춧가루는 왜</span>
+    <span data-a="zoom" data-t="1.7" style="display:inline-block;color:var(--white);background:var(--red);padding:0 28px;border-radius:24px;margin-top:14px">한 가지 맛?</span>
+  </h1>
+</section>
+
+<!-- 2. 문제 (흰색) -->
+<section class="scene" data-start="3.6" data-end="7.6" data-in="right" style="background:var(--white);padding:0 72px">
+  <p class="eyebrow" data-a="up" data-t="0.1" style="color:var(--red)">지금 고춧가루는</p>
+  <p class="title" data-a="up" data-t="0.2" style="margin:8px 0 56px">이게 아쉬워요</p>
+  <div style="display:flex;flex-direction:column;gap:26px;width:100%">
+    <div class="card" data-a="left" data-t="0.55" style="background:var(--peach)"><span class="ico" style="background:var(--red)">✕</span><div><h3>맛은 1~2종뿐</h3><p>보통 아니면 매운맛</p></div></div>
+    <div class="card" data-a="left" data-t="1.05" style="background:var(--peach)"><span class="ico" style="background:var(--red)">✕</span><div><h3>한 봉지가 너무 커요</h3><p>남으면 냉동실에서 몇 달</p></div></div>
+    <div class="card" data-a="left" data-t="1.55" style="background:var(--peach)"><span class="ico" style="background:var(--red)">✕</span><div><h3>맛보고 살 수 없어요</h3><p>보이는 건 원산지와 가격뿐</p></div></div>
+  </div>
+</section>
+
+<!-- 3. 해결 (빨강 + 꽃가루) -->
+<section class="scene" data-start="7.6" data-end="10.8" data-in="zoom" data-confetti="0.5" style="background:var(--red);color:var(--white)">
+  <span class="dot" data-spin="1" style="width:240px;height:240px;right:-70px;top:220px;background:#FF5A50"></span>
+  <span class="dot" data-spin="2" style="width:180px;height:180px;left:-50px;bottom:340px;background:#FF5A50"></span>
+  <p data-a="zoom" data-t="0.05" style="font-size:72px;font-weight:900;color:var(--sun)">그래서!</p>
+  <div class="mascot" data-a="pop" data-t="0.35" data-bob="jump" data-mood="smile" style="width:240px;height:240px;margin:50px 0"></div>
+  <h1 class="big" style="font-size:116px">
+    <span data-a="up" data-t="0.8" style="display:block">색깔은 하나,</span>
+    <span data-a="zoom" data-t="1.2" style="display:block;color:var(--sun)">맛은 다섯!</span>
+  </h1>
+  <span class="pill" data-a="pop" data-t="1.7" style="margin-top:48px;background:var(--white);color:var(--red)">고르는 고춧가루</span>
+</section>
+
+<!-- 4. 다섯 가지 맛 (연노랑) -->
+<section class="scene" data-start="10.8" data-end="15.6" data-in="up" style="background:var(--sun-l);padding:0 64px">
+  <p class="eyebrow" data-a="up" data-t="0.05" style="color:var(--red)">요리에 맞춰 쏙쏙</p>
+  <p class="title" data-a="up" data-t="0.15" style="margin:6px 0 46px;font-size:76px">골라 쓰는 다섯 가지 맛</p>
+  <div style="display:flex;flex-direction:column;gap:18px;width:100%">
+    <div class="row" data-a="left" data-t="0.45"><div class="stick"><div class="fill" data-fill="0.45" style="background:#FFC266;color:var(--ink)">1</div></div><div><span class="lv">1단계</span><h3>순한맛</h3><p>무생채 · 아이 반찬</p></div><span class="emoji" style="background:#FFF1D6;color:#B86E00">부드럽게</span></div>
+    <div class="row" data-a="left" data-t="0.9"><div class="stick"><div class="fill" data-fill="0.9" style="background:#FF9A4D;color:var(--ink)">2</div></div><div><span class="lv">2단계</span><h3>담백한맛</h3><p>나물무침 · 백김치</p></div><span class="emoji" style="background:#FFE6D3;color:#B45410">은은하게</span></div>
+    <div class="row" data-a="left" data-t="1.35"><div class="stick"><div class="fill" data-fill="1.35" style="background:#F0352B;color:#fff">3</div></div><div><span class="lv">3단계</span><h3>보통맛</h3><p>김치찌개 · 제육볶음</p></div><span class="emoji" style="background:#FFE1DE;color:#C9241B">딱 좋게</span></div>
+    <div class="row" data-a="left" data-t="1.8"><div class="stick"><div class="fill" data-fill="1.8" style="background:#C21E16;color:#fff">4</div></div><div><span class="lv">4단계</span><h3>매운맛</h3><p>추어탕 · 떡볶이</p></div><span class="emoji" style="background:#FFDAD6;color:#A3170F">개운하게</span></div>
+    <div class="row" data-a="left" data-t="2.25"><div class="stick"><div class="fill" data-fill="2.25" style="background:#7E1410;color:#fff">5</div></div><div><span class="lv">5단계</span><h3>칼칼한맛</h3><p>회무침 · 라면</p></div><span class="emoji" style="background:#F6D3D1;color:#7E1410">톡 쏘게</span></div>
+  </div>
+</section>
+
+<!-- 5. 믿을 수 있는 이유 (민트) -->
+<section class="scene" data-start="15.6" data-end="19.4" data-in="right" style="background:var(--mint);padding:0 76px">
+  <p class="title" data-a="up" data-t="0.1" style="font-size:64px;margin-bottom:36px">믿고 고르는 이유</p>
+  <figure class="photo" data-a="pop" data-t="0.3"><img src="samples-five.jpg" alt=""><figcaption>2026.11.28 시연회 · 국산 고춧가루 시료 5종</figcaption></figure>
+  <div style="display:flex;flex-direction:column;gap:20px;width:100%;margin-top:28px">
+    <div class="card" data-a="left" data-t="0.8" style="padding:26px 34px"><span class="ico" style="background:var(--mint-d)">✓</span><div><h3>국산 고추 100%</h3><p>강화 교동 생산자의 고추</p></div></div>
+    <div class="card" data-a="left" data-t="1.2" style="padding:26px 34px"><span class="ico" style="background:var(--mint-d)">✓</span><div><h3>고추 농사 15년</h3><p>교동 한영자 대표가 만들어요</p></div></div>
+    <div class="card" data-a="left" data-t="1.6" style="padding:26px 34px"><span class="ico" style="background:var(--mint-d)">✓</span><div><h3>3g 개별 밀봉</h3><p>뜯으면 1회분, 남는 게 없어요</p></div></div>
+  </div>
+</section>
+
+<!-- 6. 마무리 (노랑 + 꽃가루) -->
+<section class="scene" data-start="19.4" data-end="23.4" data-in="zoom" data-confetti="0.3" style="background:var(--sun)">
+  <span class="dot" data-spin="1" style="width:220px;height:220px;right:-50px;top:250px;background:#FFE88A"></span>
+  <span class="dot" data-spin="2" style="width:170px;height:170px;left:-40px;bottom:400px;background:#FFC93C"></span>
+  <div class="mascot" data-a="pop" data-t="0.15" data-bob="jump" data-mood="smile" style="margin-bottom:70px"></div>
+  <h1 class="big" style="font-size:96px">
+    <span data-a="up" data-t="0.5" style="display:block">오늘 요리에 맞는 맛,</span>
+    <span data-a="zoom" data-t="0.9" style="display:block;color:var(--red)">골라서 쏙!</span>
+  </h1>
+  <span class="cta" data-a="pop" data-t="1.35" style="margin-top:70px">출시 알림 받기</span>
+  <p data-a="up" data-t="1.75" style="margin-top:46px;font-size:36px;font-weight:900;color:var(--red-d)">2027년 6월 출시 · 강화 교동</p>
+  <p data-a="up" data-t="1.9" style="margin-top:12px;font-size:32px;font-weight:700;color:var(--ink);opacity:.75">goreuneun-gochugaru.netlify.app</p>
+</section>
+
+<canvas id="confetti" width="1080" height="1920"></canvas>
+</div>
+
+<script>
+// 고추 마스코트 (원본 일러스트)
+const PEPPER = (size, mood) => `
+<svg width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true">
+  <path d="M100 52 C 98 38, 106 26, 122 20" stroke="#2FA046" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M70 58 Q100 40 130 58 Q118 70 100 66 Q82 70 70 58Z" fill="#2FA046"/>
+  <path d="M100 60 C 150 60, 160 100, 150 130 C 140 160, 110 182, 96 186 C 90 188, 88 182, 92 176 C 60 160, 44 120, 52 92 C 58 70, 76 60, 100 60Z" fill="#F0352B"/>
+  <path d="M70 84 C 64 100, 66 118, 74 130" stroke="#fff" stroke-opacity=".4" stroke-width="9" fill="none" stroke-linecap="round"/>
+  ${mood === 'smile'
+    ? '<path d="M78 104 Q86 94 94 104" stroke="#2A2220" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M114 104 Q122 94 130 104" stroke="#2A2220" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 120 Q104 142 120 120 Z" fill="#2A2220"/><path d="M96 128 Q104 136 112 128" fill="#FF8C7F"/>'
+    : '<circle cx="86" cy="104" r="8" fill="#2A2220"/><circle cx="122" cy="104" r="8" fill="#2A2220"/><circle cx="89" cy="101" r="2.6" fill="#fff"/><circle cx="125" cy="101" r="2.6" fill="#fff"/><path d="M96 126 Q104 122 112 126" stroke="#2A2220" stroke-width="6" fill="none" stroke-linecap="round"/><text x="140" y="70" font-size="34" font-weight="900" fill="#2A2220" font-family="Noto Sans KR">?</text>'}
+  <ellipse cx="74" cy="120" rx="9" ry="5.5" fill="#FF9C8F" opacity=".85"/><ellipse cx="134" cy="120" rx="9" ry="5.5" fill="#FF9C8F" opacity=".85"/>
+</svg>`;
+document.querySelectorAll('.mascot').forEach(m => {
+  const s = parseFloat(m.style.width) || 320;
+  m.innerHTML = PEPPER(Math.round(s * 0.78), m.dataset.mood);
+});
+
+const scenes = [...document.querySelectorAll('.scene')].map(el => ({
+  el, start: +el.dataset.start, end: +el.dataset.end, kind: el.dataset.in,
+  confetti: el.dataset.confetti !== undefined ? +el.dataset.confetti : null,
+  items: [...el.querySelectorAll('[data-a]')],
+  fills: [...el.querySelectorAll('[data-fill]')],
+  spins: [...el.querySelectorAll('[data-spin]')],
+}));
+const clamp = x => Math.max(0, Math.min(1, x));
+const outCubic = x => 1 - Math.pow(1 - x, 3);
+const outBack = x => { const c1 = 2.2, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const outElastic = x => x === 0 ? 0 : x === 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+const TRANS = 0.3, DUR = 0.36;
+
+// 결정적인 꽃가루 (같은 t → 같은 그림)
+function rand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const CONF_COLORS = ['#F0352B', '#FFD84D', '#1FA463', '#FF9A4D', '#FFFFFF', '#4DA3FF'];
+function makeBurst(seed) {
+  const r = rand(seed), parts = [];
+  for (let i = 0; i < 140; i++) {
+    const ang = -Math.PI / 2 + (r() - 0.5) * 2.2, sp = 900 + r() * 1500;
+    parts.push({ x: 540 + (r() - 0.5) * 200, y: 1000, vx: Math.cos(ang) * sp * 0.75, vy: Math.sin(ang) * sp,
+      w: 14 + r() * 18, h: 8 + r() * 12, rot: r() * 6, vr: (r() - 0.5) * 14, c: CONF_COLORS[i % CONF_COLORS.length], circle: r() < 0.3 });
+  }
+  return parts;
+}
+const bursts = scenes.filter(s => s.confetti !== null).map((s, i) => ({ t0: s.start + s.confetti, parts: makeBurst(1234 + i * 777) }));
+const cv = document.getElementById('confetti'), cx = cv.getContext('2d');
+function drawConfetti(t) {
+  cx.clearRect(0, 0, 1080, 1920);
+  bursts.forEach(b => {
+    const dt = t - b.t0;
+    if (dt < 0 || dt > 2.6) return;
+    const alpha = dt > 2.0 ? 1 - (dt - 2.0) / 0.6 : 1;
+    b.parts.forEach(p => {
+      const drag = (1 - Math.exp(-2.2 * dt)) / 2.2;
+      const x = p.x + p.vx * drag + Math.sin(dt * 5 + p.rot) * 20;
+      const y = p.y + p.vy * drag + 700 * dt * dt * 0.5 * 1.4;
+      cx.save(); cx.globalAlpha = alpha; cx.translate(x, y); cx.rotate(p.rot + p.vr * dt);
+      cx.fillStyle = p.c;
+      if (p.circle) { cx.beginPath(); cx.arc(0, 0, p.h * 0.7, 0, Math.PI * 2); cx.fill(); }
+      else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(dt * 8 + p.rot)) + 2);
+      cx.restore();
+    });
+  });
+}
+
+window.DURATION = 23.4;
+window.MUSIC = { bpm: 132, transpose: 2, shaker: true, glock: true };
+window.render = function (t) {
+  scenes.forEach((s, i) => {
+    const next = scenes[i + 1];
+    const visible = t >= s.start && t < (next ? next.start + TRANS : 1e9);
+    s.el.style.visibility = visible ? 'visible' : 'hidden';
+    s.el.style.zIndex = i + 1;
+    if (!visible) return;
+    const local = t - s.start;
+    const e = s.kind === 'none' ? 1 : outCubic(clamp(local / TRANS));
+    if (s.kind === 'right') s.el.style.transform = `translateX(${(1 - e) * 100}%)`;
+    else if (s.kind === 'up') s.el.style.transform = `translateY(${(1 - e) * 100}%)`;
+    else if (s.kind === 'zoom') { s.el.style.clipPath = `circle(${e * 120}% at 50% 50%)`; }
+    s.spins.forEach((d, k) => {
+      d.style.transform = `translate(${Math.sin(local * (1.3 + k * .4)) * 22}px, ${Math.cos(local * (1.1 + k * .3)) * 26}px) scale(${1 + Math.sin(local * 2 + k) * 0.06})`;
+    });
+    s.items.forEach(el => {
+      const lt = local - +el.dataset.t;
+      const p = clamp(lt / DUR);
+      const a = el.dataset.a;
+      let tr = '';
+      if (a === 'up') tr = `translateY(${(1 - outBack(p)) * 70}px)`;
+      if (a === 'left') tr = `translateX(${(1 - outBack(p)) * -160}px)`;
+      if (a === 'pop') tr = `scale(${p === 0 ? 0.3 : 0.3 + 0.7 * outBack(p)})`;
+      if (a === 'zoom') { const q = clamp(lt / 0.6); tr = `scale(${q === 0 ? 0.2 : 0.2 + 0.8 * outElastic(q)}) rotate(${(1 - outCubic(q)) * -8}deg)`; }
+      if (el.dataset.bob === 'jump' && lt > DUR) {
+        const ph = ((lt - DUR) * 132 / 60) % 1;               // 박자에 맞춰 통통
+        const h = Math.sin(ph * Math.PI);
+        tr += ` translateY(${-h * 26}px) scale(${1 + (1 - h) * 0.04}, ${1 - (1 - h) * 0.04})`;
+      }
+      el.style.opacity = a === 'pop' || a === 'zoom' ? clamp(p * 4) : clamp(p * 1.6);
+      el.style.transform = tr;
+    });
+    s.fills.forEach(f => {
+      f.style.height = (outBack(clamp((local - +f.dataset.fill - 0.15) / 0.4)) * 64) + 'px';
+    });
+  });
+  drawConfetti(t);
+};
+window.CUES = scenes.flatMap(s => s.items.map(el => ({ t: +(s.start + +el.dataset.t).toFixed(3), a: el.dataset.a })))
+  .concat(bursts.map(b => ({ t: b.t0, a: 'confetti' }))).sort((a, b) => a.t - b.t);
+window.SCENE_STARTS = scenes.map(s => s.start);
+render(0);
+</script>
+</body>
+</html>

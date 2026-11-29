@@ -1,0 +1,79 @@
+<title>패스트패스 쇼츠</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: two phone frames side by side, concept notes under each; stacks on phones */
+:root {
+  --night: #070B1A; --panel: #0F1630; --line: rgba(148,163,214,.18); --line-strong: rgba(148,163,214,.34);
+  --cyan: #22D3EE; --amber: #FFB020; --red: #FF4D5E; --text: #E6EAF5; --muted: #8A93B0;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--text); font-family: var(--body); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1040px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; text-wrap: balance; }
+.lede { color: var(--muted); margin: 12px 0 0; font-size: 16px; line-height: 1.7; max-width: 640px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 36px; }
+.card { border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(180deg, #111936, var(--panel)); padding: 22px; display: grid; gap: 18px; justify-items: center; min-width: 0; }
+.phone { width: 100%; max-width: 320px; aspect-ratio: 9 / 16; border-radius: 30px; padding: 8px; background: #02030A; border: 1px solid var(--line-strong); box-shadow: 0 40px 90px -40px rgba(34,211,238,.45); }
+.phone video { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: cover; border-radius: 23px; background: #000; }
+.meta { width: 100%; }
+.kicker { font: 600 12.5px/1 var(--mono); letter-spacing: .08em; color: var(--cyan); }
+.card.b .kicker { color: var(--amber); }
+.card h2 { margin: 10px 0 0; font-size: 24px; letter-spacing: -0.02em; }
+.card p { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+.beats { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.beats li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; }
+.beats b { font: 600 12.5px/1.6 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.specs span { font: 500 12px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-strong); padding: 6px 9px; border-radius: 999px; }
+.note { margin-top: 28px; color: var(--muted); font-size: 13.5px; line-height: 1.7; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 720px) { .grid { grid-template-columns: minmax(0, 1fr); } .page { padding-block: 28px 48px; } }
+</style>
+
+<div class="page">
+  <h1>패스트패스 쇼츠 2종</h1>
+  <p class="lede">같은 내용을 두 가지 컨셉으로 만든 세로형 영상입니다. 배경음악과 효과음이 있으니 소리를 켜고 보세요.</p>
+
+  <div class="grid">
+    <article class="card a">
+      <div class="phone"><video src="short-a.mp4" poster="short-a-poster.jpg" controls playsinline preload="metadata" aria-label="쇼츠 A 숫자 펀치, 25초"></video></div>
+      <div class="meta">
+        <div class="kicker">CONCEPT A · 숫자 펀치</div>
+        <h2>경찰관 167명분의 시간, 어디에 쓰일까요?</h2>
+        <p>질문으로 붙잡고, 숫자를 비트에 맞춰 내리꽂은 뒤 해결책을 보여 줍니다. 일반 시민과 SNS 확산용입니다.</p>
+        <ul class="beats">
+          <li><b>0:00</b>질문 훅 · 167명분의 시간</li>
+          <li><b>0:03</b>347만 건 · 한 건에 6분 · 34.7만 시간</li>
+          <li><b>0:11</b>그래서, FastPass</li>
+          <li><b>0:13</b>AI가 먼저 보고, 경찰관은 승인만</li>
+          <li><b>0:18</b>6분 → 1분대 · 28.9만 시간 · 139명분 (목표)</li>
+          <li><b>0:22</b>인천에서 먼저 증명합니다</li>
+        </ul>
+        <div class="specs"><span>25초</span><span>1080×1920</span><span>128 BPM</span></div>
+      </div>
+    </article>
+
+    <article class="card b">
+      <div class="phone"><video src="short-b.mp4" poster="short-b-poster.jpg" controls playsinline preload="metadata" aria-label="쇼츠 B 0.2초 판독, 31초"></video></div>
+      <div class="meta">
+        <div class="kicker">CONCEPT B · 0.2초 판독</div>
+        <h2>이 차, 신호위반일까요?</h2>
+        <p>시청자에게 직접 판정을 맡기고, 슬로 모션과 프레임 단위로 답을 보여 줍니다. 경찰·심사위원에게 제품을 설명할 때 좋습니다.</p>
+        <ul class="beats">
+          <li><b>0:00</b>질문 · 블랙박스 영상</li>
+          <li><b>0:03</b>0.25배 슬로 모션 · 적색 신호</li>
+          <li><b>0:07</b>정지 → 되감기 → 프레임 단위 판독</li>
+          <li><b>0:12</b>Δ 0.20초 · 판정: 신호위반</li>
+          <li><b>0:19</b>결정은 경찰관이 · 처리 0:58 (목표)</li>
+          <li><b>0:23</b>AI가 먼저 보고, 경찰관은 승인만 한다</li>
+        </ul>
+        <div class="specs"><span>31초</span><span>1080×1920</span><span>서스펜스 → 100 BPM</span></div>
+      </div>
+    </article>
+  </div>
+
+  <p class="note">영상 속 블랙박스 장면과 판독 화면은 연출용 예시 데이터이며 차량번호는 가상입니다. 1분대, 28.9만 시간, 139명분, 처리 시간 0:58은 목표치로 인천 시범 검증에서 확정합니다. 배경음악과 효과음은 코드로 직접 합성해 저작권 걱정 없이 쓸 수 있습니다.</p>
+</div>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FastPass Shorts B · 0.2초 판독</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Short B '0.2초 판독': cinematic viewer-question; caption on top, dashcam in the middle, HUD below; grain + vignette */
+:root { --night:#05070F; --panel:#0D1329; --cyan:#22D3EE; --blue:#3B82F6; --red:#FF4D5E; --amber:#FFB020; --green:#22C55E; --text:#EEF1F8; --muted:#8A93B0; --line:rgba(148,163,214,.18); --line-strong:rgba(148,163,214,.36);
+  --body:"IBM Plex Sans KR",system-ui,sans-serif; --num:"Space Grotesk","IBM Plex Sans KR",sans-serif; --mono:"JetBrains Mono",monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { color: var(--text); font-family: var(--body); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--night); transform-origin: 0 0; }
+body.render #stage { transform: none !important; }
+#bgGlow { position: absolute; left: -300px; top: 300px; width: 1700px; height: 1400px; border-radius: 50%; background: radial-gradient(circle, rgba(59,130,246,.18), transparent 62%); }
+#redWash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,77,94,.35), transparent 70%); opacity: 0; }
+#grain { position: absolute; inset: 0; width: 1080px; height: 1920px; opacity: .07; mix-blend-mode: overlay; image-rendering: pixelated; pointer-events: none; }
+#vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.75)); }
+.cap { position: absolute; left: 60px; width: 960px; top: 290px; text-align: center; }
+.cap .m { font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.12; }
+.cap .s { font-size: 46px; color: var(--muted); margin-top: 22px; font-weight: 500; }
+.red { color: var(--red); } .amber { color: var(--amber); } .green { color: var(--green); } .cyan { color: var(--cyan); } .muted { color: var(--muted); }
+.mono { font-family: var(--mono); } .n { font-family: var(--num); font-weight: 700; letter-spacing: -0.04em; }
+#vid { position: absolute; left: 40px; top: 640px; width: 1000px; height: 562.5px; border-radius: 26px; overflow: hidden; border: 3px solid var(--line-strong); box-shadow: 0 50px 120px -30px rgba(0,0,0,.9); background: #000; }
+#vid svg { display: block; width: 1000px; height: 562.5px; }
+#vidFlash { position: absolute; inset: 0; background: #FF4D5E; opacity: 0; mix-blend-mode: screen; }
+#vidDim { position: absolute; inset: 0; background: #05070F; opacity: 0; }
+.badge { position: absolute; left: 30px; bottom: 26px; font: 700 34px/1 var(--mono); padding: 14px 20px; border-radius: 12px; background: rgba(5,7,15,.75); border: 2px solid var(--line-strong); }
+#delta { position: absolute; left: 0; right: 0; top: 150px; text-align: center; }
+#delta .d { display: inline-block; font: 700 190px/1 var(--num); letter-spacing: -0.04em; color: var(--text); padding: 22px 46px; border-radius: 28px; background: rgba(5,7,15,.82); border: 4px solid var(--cyan); box-shadow: 0 0 80px rgba(34,211,238,.6); }
+#delta .d small { font: 700 80px var(--body); margin-left: 10px; color: var(--cyan); letter-spacing: 0; }
+#stamp { position: absolute; left: 50%; top: 50%; width: 640px; margin-left: -320px; margin-top: -120px; text-align: center; }
+#stamp .st { display: inline-block; font: 700 150px/1 var(--body); color: var(--red); border: 12px solid var(--red); border-radius: 22px; padding: 26px 40px; letter-spacing: .02em; text-shadow: 0 0 40px rgba(255,77,94,.5); box-shadow: 0 0 60px rgba(255,77,94,.35), inset 0 0 40px rgba(255,77,94,.25); background: rgba(5,7,15,.55); }
+#stamp .law { font: 600 40px/1 var(--mono); color: var(--text); margin-top: 26px; }
+/* HUD */
+.hud { position: absolute; left: 40px; width: 1000px; top: 1250px; }
+.tl-track { position: absolute; left: 0; right: 0; top: 90px; height: 10px; border-radius: 5px; background: rgba(148,163,214,.2); }
+.tl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, rgba(34,211,238,.4), var(--cyan)); }
+.tl-mark { position: absolute; top: 76px; width: 8px; height: 38px; margin-left: -4px; border-radius: 4px; }
+.tl-mark span { position: absolute; bottom: 52px; font: 700 34px/1 var(--mono); white-space: nowrap; }
+.tl-mark.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); } .tl-mark.amber span { right: -10px; bottom: 52px; color: var(--amber); }
+.tl-mark.red { background: var(--red); box-shadow: 0 0 16px var(--red); } .tl-mark.red span { right: -10px; bottom: 100px; color: var(--red); }
+.tl-e { position: absolute; top: 128px; font: 500 30px/1 var(--mono); color: var(--muted); }
+.strip { display: grid; grid-template-columns: repeat(11, 1fr); gap: 8px; }
+.cell { height: 150px; border-radius: 14px; border: 3px solid var(--line); background: rgba(13,19,41,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 600 26px/1 var(--mono); color: var(--muted); }
+.cell i { width: 18px; height: 18px; border-radius: 50%; background: var(--amber); }
+.cell.r i { background: var(--red); }
+.cell.cur { border-color: var(--cyan); background: rgba(34,211,238,.15); color: var(--text); box-shadow: 0 0 30px rgba(34,211,238,.4); }
+.strip-lab { display: flex; justify-content: space-between; margin-top: 26px; font: 700 34px/1.2 var(--mono); }
+.card { border-radius: 24px; border: 3px solid var(--line-strong); background: rgba(13,19,41,.92); padding: 30px 36px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 14px 0; border-bottom: 2px solid var(--line); font-size: 40px; }
+.row:last-child { border-bottom: 0; }
+.row .k { font: 500 30px/1.3 var(--mono); color: var(--muted); flex: none; }
+.btns { display: flex; justify-content: center; gap: 24px; }
+.btn { font-size: 54px; font-weight: 700; padding: 34px 48px; border-radius: 26px; border: 4px solid var(--line-strong); color: var(--muted); position: relative; }
+.btn.ap { color: var(--green); border-color: rgba(34,197,94,.6); }
+.btn.ap.on { background: var(--green); color: #032010; box-shadow: 0 0 0 12px rgba(34,197,94,.25), 0 0 80px rgba(34,197,94,.7); }
+.burst { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 8px solid var(--green); }
+.tag { display: inline-block; font: 700 30px/1 var(--mono); color: var(--amber); border: 3px solid rgba(255,176,32,.6); padding: 8px 14px; border-radius: 8px; vertical-align: middle; }
+.c { position: absolute; left: 60px; width: 960px; text-align: center; }
+.big { font-size: 124px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; }
+.grad { background: linear-gradient(100deg, var(--cyan), var(--blue) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.br { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border: 0 solid var(--cyan); filter: drop-shadow(0 0 14px rgba(34,211,238,.7)); }
+.br.tl { border-top-width: 9px; border-left-width: 9px; } .br.tr { border-top-width: 9px; border-right-width: 9px; }
+.br.bl { border-bottom-width: 9px; border-left-width: 9px; } .br.bp { border-bottom-width: 9px; border-right-width: 9px; }
+.pill { display: inline-block; font: 700 46px/1 var(--mono); color: #04111F; padding: 30px 44px; border-radius: 999px; background: linear-gradient(135deg, var(--cyan), var(--blue)); box-shadow: 0 0 0 4px rgba(34,211,238,.4), 0 24px 70px -10px rgba(34,211,238,.8); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bgGlow"></div>
+  <div id="redWash"></div>
+  <div id="cam" style="position:absolute;inset:0">
+    <div class="cap" id="c1"><div class="m">이 차, <span class="red">신호위반</span>일까요?</div><div class="s">끝까지 보고 맞혀 보세요</div></div>
+    <div class="cap" id="c2"><div class="m"><span class="amber">0.25배</span> 느리게 다시</div><div class="s">신호가 바뀌는 순간을 보세요</div></div>
+    <div class="cap" id="c3"><div class="m">몇 초 차이일까요?</div><div class="s">적색 신호 → 정지선 통과</div></div>
+    <div class="cap" id="c4"><div class="m">프레임 단위로 봅니다</div><div class="s">1초 = 25프레임, 한 칸 = 0.04초</div></div>
+    <div class="cap" id="c5"><div class="m">판정: <span class="red">신호위반</span></div><div class="s">AI가 찾고, 근거를 붙입니다</div></div>
+    <div class="cap" id="c6"><div class="m">결정은 <span class="green">경찰관</span>이</div><div class="s">승인 · 수정 · 반려</div></div>
+
+    <div id="vid">
+      <div id="vidFlash"></div>
+      <div id="vidDim"></div>
+      <div class="badge" id="badge">▶ 1.0x</div>
+      <div id="delta"><span class="d">Δ 0.20<small>초</small></span></div>
+      <div id="stamp"><span class="st">신호위반</span><div class="law">도로교통법 제5조</div></div>
+    </div>
+
+    <div class="hud" id="hTl">
+      <div class="tl-track"><div class="tl-fill" id="tlFill"></div></div>
+      <div class="tl-mark amber" id="mA" style="left:76.67%"><span>적색 04.12</span></div>
+      <div class="tl-mark red" id="mR" style="left:93.33%"><span>정지선 04.32</span></div>
+      <span class="tl-e" style="left:0">03.20</span><span class="tl-e" style="right:0">04.40</span>
+    </div>
+    <div class="hud" id="hStrip">
+      <div class="strip" id="strip"></div>
+      <div class="strip-lab"><span class="amber" id="labA">▲ 적색 점등 0:04.12</span><span class="red" id="labR">정지선 통과 0:04.32 ▲</span></div>
+    </div>
+    <div class="hud" id="hCard">
+      <div class="card">
+        <div class="row" data-r><span class="k">위반 유형</span><span><b class="red">신호위반</b> · 제5조</span></div>
+        <div class="row" data-r><span class="k">판단 근거</span><span>적색 후 <b class="amber">0.20초</b>에 정지선 통과</span></div>
+        <div class="row" data-r><span class="k">근거 화면</span><span>프레임 2장 저장</span></div>
+        <div class="row" data-r><span class="k">문서 초안</span><span>작성 완료</span></div>
+      </div>
+    </div>
+    <div class="hud" id="hAp">
+      <div class="btns"><span class="btn">반려</span><span class="btn">수정</span><span class="btn ap" id="ap">승인<span class="burst" id="burst"></span></span></div>
+      <div style="text-align:center;margin-top:36px;font-size:48px;font-weight:700" id="clk">처리 시간 <span class="mono">0:58</span> <span class="tag">목표</span></div>
+      <div style="text-align:center;margin-top:16px;font-size:40px" class="muted" id="cmp">지금은 건당 약 6분</div>
+    </div>
+
+    <!-- B6 tagline -->
+    <div id="b6" style="position:absolute;inset:0">
+      <div class="c big" id="b6l1" style="top:660px;font-size:92px">AI가 먼저 보고,</div>
+      <div class="c big" id="b6l2" style="top:790px;font-size:92px;white-space:nowrap">경찰관은 <span class="grad">승인만</span> 한다</div>
+      <div class="c muted" id="b6l3" style="top:960px;font-size:48px;font-weight:600">해마다 347만 건의 교통 공익신고를 위해</div>
+    </div>
+    <!-- B7 CTA -->
+    <div id="b7" style="position:absolute;inset:0">
+      <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br bp"></div>
+      <div class="c" id="b7logo" style="top:600px;display:flex;justify-content:center;align-items:center;gap:28px;font-size:120px;font-weight:700;letter-spacing:-0.03em"><svg viewBox="0 0 28 28" fill="none" style="width:130px;height:130px"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.7" fill="#22C55E"/></svg>FastPass</div>
+      <div class="c mono cyan" id="b7sub" style="top:800px;font-size:40px;letter-spacing:.06em">교통 공익신고 영상 판독 AI</div>
+      <div class="c" id="b7l" style="top:920px;font-size:80px;font-weight:700;letter-spacing:-0.03em">인천에서 먼저 증명합니다</div>
+      <div class="c" id="b7url" style="top:1080px"><span class="pill">fastpass-ai.netlify.app</span></div>
+      <div class="c muted" id="b7foot" style="top:1300px;font-size:30px;line-height:1.5">예시 영상 · 차량번호 가상 · 처리 시간 0:58은 목표치<br>경찰청 공식 서비스가 아닙니다</div>
+    </div>
+  </div>
+  <canvas id="grain" width="270" height="480"></canvas>
+  <div id="vig"></div>
+</div>
+<script src="common.js"></script>
+<script>
+(function () {
+  var F = window.FP, P = F.P, eo = F.eo, eio = F.eio, A = F.A, back = F.back;
+  var $ = function (s) { return document.querySelector(s); };
+  var DUR = 31;
+  var svg = F.makeScene($('#vid'));
+  $('#vid').insertBefore(svg, $('#vid').firstChild);
+  var strip = $('#strip'), cells = [];
+  for (var i = 0; i <= 10; i++) {
+    var tc = 4 + i * 0.04, c = document.createElement('div');
+    c.className = 'cell' + (tc >= F.T_RED - 1e-6 ? ' r' : '');
+    c.innerHTML = '<i></i>.' + tc.toFixed(2).slice(2);
+    strip.appendChild(c); cells.push(c);
+  }
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-r]'));
+  var CAPS = [['#c1', 0.3, 3.5], ['#c2', 3.5, 7.45], ['#c3', 7.45, 8.35], ['#c4', 8.35, 14.0], ['#c5', 14.0, 19.0], ['#c6', 19.0, 23.0]];
+
+  function tcAt(t) {
+    if (t < 3.5) return 3.2 + 0.6 * P(t, 0.6, 3.5);
+    if (t < 7.4) return 3.8 + 0.6 * P(t, 3.5, 7.4);
+    if (t < 8.0) return 4.4;
+    if (t < 8.4) return 4.4 - 0.4 * eio(P(t, 8.0, 8.4));
+    return 4.0 + 0.04 * frameIdx(t);
+  }
+  function frameIdx(t) { return t < 8.4 ? 0 : Math.min(8, Math.floor((t - 8.4) / 0.45)); }
+  function brackets(root, t, a, b, box) {
+    var k = eo(P(t, a, b)), st = [[-120, -120], [1110, -120], [-120, 1950], [1110, 1950]];
+    var en = [[box[0], box[1]], [box[2] - 90, box[1]], [box[0], box[3] - 90], [box[2] - 90, box[3] - 90]];
+    Array.prototype.forEach.call(root.querySelectorAll('.br'), function (el, i) { A(el, 1, st[i][0] + (en[i][0] - st[i][0]) * k, st[i][1] + (en[i][1] - st[i][1]) * k, 1); });
+  }
+
+  function render(t) {
+    F.grain($('#grain'), Math.floor(t * 24) + 1);
+    var sh = F.shake(t, [5.58, 7.4, 12.6, 14.2, 20.4, 27.0], 12);
+    $('#cam').style.transform = 'translate(' + sh[0].toFixed(1) + 'px,' + sh[1].toFixed(1) + 'px)';
+    A($('#bgGlow'), 1, Math.sin(t * .3) * 80, Math.cos(t * .25) * 60);
+    $('#redWash').style.opacity = (0.9 * Math.exp(-Math.max(0, t - 5.58) * 3) * (t >= 5.58 ? 1 : 0) + (t >= 14.2 && t < 19 ? 0.5 * Math.exp(-(t - 14.2) * 2) : 0)).toFixed(3);
+
+    // captions: wipe in from the left
+    CAPS.forEach(function (c) {
+      var el = $(c[0]), a = c[1], b = c[2], on = t >= a && t < b;
+      F.vis(el, on);
+      if (!on) return;
+      var w = eo(P(t, a, a + 0.45)), out = P(t, b - 0.2, b);
+      el.style.clipPath = 'inset(0 ' + ((1 - w) * 100).toFixed(1) + '% 0 0)';
+      A(el, 1 - out, 0, -out * 30);
+    });
+
+    // video block (0 – 23)
+    var vOn = t < 23.2;
+    F.vis($('#vid'), vOn);
+    var vin = eo(P(t, 0.0, 0.6)), vout = P(t, 22.7, 23.2);
+    A($('#vid'), vin * (1 - vout), 0, (1 - vin) * 60, 1 - vout * 0.05);
+    var tc = tcAt(t);
+    var frameMode = t >= 8.4;
+    var crossed = tc >= F.T_CROSS - 1e-6, red = tc >= F.T_RED - 1e-6;
+    F.applyScene(svg, tc, {
+      lightBox: frameMode && red,
+      carBox: frameMode && crossed, carTag: frameMode && crossed,
+      stopLine: frameMode ? (crossed ? 1 : 0.5) : 0
+    });
+    svg.querySelector('.bb-car-tag-tx').textContent = '정지선 통과 · 0:04.32';
+    var fz = t >= 7.4 && t < 8.0;
+    $('#vid').style.filter = fz ? 'saturate(.3) contrast(1.15)' : (t >= 14.0 ? 'none' : 'none');
+    var jit = (t >= 7.4 && t < 7.6) || (t >= 8.0 && t < 8.4) ? Math.sin(t * 160) * 10 : 0;
+    svg.style.transform = 'translateX(' + jit.toFixed(1) + 'px)';
+    $('#vidFlash').style.opacity = (t >= 5.58 ? 0.55 * Math.exp(-(t - 5.58) * 6) : 0) + (t >= 7.4 ? 0.4 * Math.exp(-(t - 7.4) * 10) : 0);
+    $('#vidDim').style.opacity = (0.55 * eo(P(t, 12.55, 12.8)) + 0.1 * eo(P(t, 14.0, 14.3))).toFixed(3);
+    var badge = $('#badge'), btxt, bcol;
+    if (t < 3.5) { btxt = '▶ 1.0x'; bcol = 'var(--text)'; }
+    else if (t < 7.4) { btxt = '▶ 0.25x SLOW'; bcol = 'var(--amber)'; }
+    else if (t < 8.0) { btxt = '❚❚ 정지'; bcol = 'var(--text)'; }
+    else if (t < 8.4) { btxt = '◀◀ 되감기'; bcol = 'var(--cyan)'; }
+    else { btxt = 'FRAME ' + ('0' + (frameIdx(t) + 1)).slice(-2) + ' / 11'; bcol = 'var(--cyan)'; }
+    badge.textContent = btxt; badge.style.color = bcol; badge.style.opacity = t < 12.55 ? 1 : 0;
+    var d = F.slam(t, 12.6, 0.3); A($('#delta'), d.o * (t < 14.0 ? 1 : 1 - P(t, 14.0, 14.15)), 0, 0, d.s);
+    var s = P(t, 14.2, 14.42); A($('#stamp'), t >= 14.2 ? Math.min(1, s * 3) : 0, 0, 0, t >= 14.2 ? 1 + 0.9 * Math.pow(1 - eo(s), 2) : 1.9, -8);
+
+    // HUD: timeline (0 – 8.35)
+    var tlOn = t < 8.35; F.vis($('#hTl'), tlOn);
+    A($('#hTl'), eo(P(t, 0.4, 0.9)) * (1 - P(t, 8.15, 8.35)));
+    $('#tlFill').style.width = ((Math.min(tc, 4.4) - 3.2) / 1.2 * 100).toFixed(1) + '%';
+    $('#mA').style.opacity = tc >= F.T_RED - 1e-6 || t >= 7.4 ? 1 : 0;
+    $('#mR').style.opacity = tc >= F.T_CROSS - 1e-6 || t >= 7.4 ? 1 : 0;
+    // HUD: frame strip (8.35 – 14)
+    var sOn = t >= 8.35 && t < 14.1; F.vis($('#hStrip'), sOn);
+    A($('#hStrip'), eo(P(t, 8.35, 8.6)) * (1 - P(t, 13.9, 14.1)), 0, (1 - eo(P(t, 8.35, 8.6))) * 30);
+    var fi = frameIdx(t);
+    cells.forEach(function (c, i) { c.classList.toggle('cur', i === fi && t >= 8.4); });
+    $('#labA').style.opacity = fi >= 3 ? 1 : 0;
+    $('#labR').style.opacity = fi >= 8 ? 1 : 0;
+    // HUD: AI card (14 – 19.2)
+    var cOn = t >= 14.6 && t < 19.2; F.vis($('#hCard'), cOn);
+    A($('#hCard'), eo(P(t, 14.6, 14.9)) * (1 - P(t, 19.0, 19.2)), 0, (1 - eo(P(t, 14.6, 14.9))) * 40);
+    rows.forEach(function (r, i) { var a = 15.0 + i * 0.55, k = eo(P(t, a, a + 0.3)); A(r, 0.12 + 0.88 * k, (1 - k) * -20, 0); });
+    // HUD: approve (19 – 23)
+    var aOn = t >= 19.2 && t < 23.2; F.vis($('#hAp'), aOn);
+    A($('#hAp'), eo(P(t, 19.2, 19.5)) * (1 - P(t, 22.7, 23.2)), 0, (1 - eo(P(t, 19.2, 19.5))) * 40);
+    var on = t >= 20.4; $('#ap').classList.toggle('on', on);
+    A($('#ap'), 1, 0, 0, on ? 1 + 0.12 * Math.exp(-(t - 20.4) * 8) : 1);
+    var bk = P(t, 20.4, 21.1); A($('#burst'), bk > 0 && bk < 1 ? 1 - bk : 0, 0, 0, 0.5 + bk * 2.2);
+    A($('#clk'), P(t, 20.6, 20.9)); A($('#cmp'), P(t, 21.3, 21.6));
+
+    // B6 tagline (23 – 27)
+    var b6 = t >= 23.0 && t < 27.0; F.vis($('#b6'), b6);
+    var o6 = 1 - P(t, 26.7, 27.0);
+    var l1 = F.slam(t, 23.2); A($('#b6l1'), l1.o * o6, 0, 0, l1.s);
+    var l2 = F.slam(t, 23.75); A($('#b6l2'), l2.o * o6, 0, 0, l2.s);
+    A($('#b6l3'), P(t, 24.5, 24.9) * o6, 0, (1 - eo(P(t, 24.5, 24.9))) * 30);
+    // B7 CTA (27 – 31)
+    var b7 = t >= 27.0; F.vis($('#b7'), b7);
+    brackets($('#b7'), t, 27.0, 27.45, [80, 500, 1000, 1240]);
+    var lg = F.slam(t, 27.05, 0.3); A($('#b7logo'), lg.o, 0, 0, lg.s);
+    A($('#b7sub'), P(t, 27.4, 27.7));
+    A($('#b7l'), P(t, 27.7, 28.0), 0, (1 - eo(P(t, 27.7, 28.0))) * 30);
+    var u = P(t, 28.1, 28.4); A($('#b7url'), u, 0, 0, t >= 28.1 ? 0.7 + 0.3 * back(u) : 0.7);
+    A($('#b7foot'), P(t, 28.6, 29.0));
+  }
+  F.boot(render, DUR);
+})();
+</script>
+</body>
+</html>

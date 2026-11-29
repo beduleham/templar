@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FastPass Shorts A · 숫자 펀치</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Short A '숫자 펀치': kinetic type on beat, one idea per cut, safe area x 60-1020 / y 240-1500 */
+:root { --night:#070B1A; --panel:#0F1630; --cyan:#22D3EE; --blue:#3B82F6; --red:#FF4D5E; --amber:#FFB020; --green:#22C55E; --text:#E6EAF5; --muted:#8A93B0; --line:rgba(148,163,214,.16); --line-strong:rgba(148,163,214,.34);
+  --body:"IBM Plex Sans KR",system-ui,sans-serif; --num:"Space Grotesk","IBM Plex Sans KR",sans-serif; --mono:"JetBrains Mono",monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { color: var(--text); font-family: var(--body); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--night); transform-origin: 0 0; }
+body.render #stage { transform: none !important; }
+#cam { position: absolute; inset: 0; }
+.grid { position: absolute; inset: -80px; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 90px 90px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 45%, #000 20%, transparent 80%); mask-image: radial-gradient(ellipse 70% 55% at 50% 45%, #000 20%, transparent 80%); }
+.glow { position: absolute; width: 1300px; height: 1300px; border-radius: 50%; }
+.glow.a { background: radial-gradient(circle, rgba(34,211,238,.24), transparent 62%); }
+.glow.b { background: radial-gradient(circle, rgba(59,130,246,.26), transparent 62%); }
+#flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.sc { position: absolute; inset: 0; visibility: hidden; }
+.c { position: absolute; left: 60px; width: 960px; text-align: center; transform-origin: 50% 50%; }
+.b { font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+.n { font-family: var(--num); font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.cyan { color: var(--cyan); } .amber { color: var(--amber); } .red { color: var(--red); } .green { color: var(--green); } .muted { color: var(--muted); }
+.glowtxt { text-shadow: 0 0 60px rgba(34,211,238,.55); }
+.mono { font-family: var(--mono); }
+.br { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border: 0 solid var(--cyan); filter: drop-shadow(0 0 14px rgba(34,211,238,.7)); }
+.br.tl { border-top-width: 9px; border-left-width: 9px; } .br.tr { border-top-width: 9px; border-right-width: 9px; }
+.br.bl { border-bottom-width: 9px; border-left-width: 9px; } .br.bp { border-bottom-width: 9px; border-right-width: 9px; }
+.tag { display: inline-block; font: 700 34px/1 var(--mono); color: var(--amber); border: 3px solid rgba(255,176,32,.6); padding: 12px 18px; border-radius: 10px; }
+/* a2 */
+.thumbs { position: absolute; left: 60px; top: 300px; width: 960px; height: 1180px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; opacity: .55; }
+.thumbs i { display: block; height: 100px; border-radius: 12px; border: 2px solid var(--line-strong); background: linear-gradient(135deg, #131C3D, #0C1230); position: relative; }
+.thumbs i::after { content: ""; position: absolute; left: 50%; top: 50%; margin: -14px 0 0 -9px; border-left: 26px solid rgba(230,234,245,.5); border-top: 15px solid transparent; border-bottom: 15px solid transparent; }
+.thumbs i.on { border-color: rgba(255,77,94,.7); background: linear-gradient(135deg, #2A1220, #12101F); }
+/* a3 */
+.ring { position: absolute; left: 240px; top: 560px; width: 600px; height: 600px; }
+.chips { position: absolute; left: 60px; width: 960px; top: 1240px; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+.chip { font-size: 46px; font-weight: 700; padding: 22px 34px; border-radius: 999px; border: 3px solid var(--line-strong); background: rgba(15,22,48,.9); }
+/* a4 */
+.people { position: absolute; left: 190px; top: 790px; width: 700px; height: 700px; }
+.person { position: absolute; width: 26px; height: 48px; color: rgba(148,163,214,.2); }
+.person::before { content: ""; position: absolute; left: 6px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+.person::after { content: ""; position: absolute; left: 0; top: 18px; width: 26px; height: 28px; border-radius: 11px 11px 4px 4px; background: currentColor; }
+.person.on { color: var(--cyan); filter: drop-shadow(0 0 6px rgba(34,211,238,.8)); }
+/* a6 */
+.frame { position: absolute; left: 60px; top: 560px; width: 960px; padding: 12px; border-radius: 30px; background: linear-gradient(180deg, #141D3D, #0C1228); border: 3px solid var(--line-strong); box-shadow: 0 60px 120px -40px rgba(34,211,238,.5); }
+.frame svg { display: block; width: 936px; height: 526.5px; border-radius: 18px; }
+.btns { position: absolute; left: 60px; width: 960px; top: 1190px; display: flex; justify-content: center; gap: 24px; }
+.btn { font-size: 52px; font-weight: 700; padding: 34px 46px; border-radius: 26px; border: 4px solid var(--line-strong); color: var(--muted); }
+.btn.ap { color: var(--green); border-color: rgba(34,197,94,.6); position: relative; }
+.btn.ap.on { background: var(--green); color: #032010; box-shadow: 0 0 0 12px rgba(34,197,94,.25), 0 0 80px rgba(34,197,94,.7); }
+.burst { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 8px solid var(--green); }
+/* a7 */
+.barlab { position: absolute; left: 120px; font-size: 44px; font-weight: 700; color: var(--muted); }
+.bar { position: absolute; left: 120px; height: 70px; border-radius: 35px; }
+.bar.before { background: repeating-linear-gradient(90deg, rgba(148,163,214,.6) 0 40px, rgba(148,163,214,.3) 40px 50px); }
+.bar.after { background: linear-gradient(90deg, var(--cyan), var(--blue)); box-shadow: 0 0 50px rgba(34,211,238,.7); }
+.stat .v { font-size: 150px; line-height: 1; }
+.stat .v small { font: 700 60px var(--body); color: var(--muted); margin-left: 12px; letter-spacing: 0; }
+.stat .k { font-size: 44px; color: var(--muted); margin-top: 12px; font-weight: 600; }
+.pill { display: inline-block; font: 700 46px/1 var(--mono); color: #04111F; padding: 30px 44px; border-radius: 999px; background: linear-gradient(135deg, var(--cyan), var(--blue)); box-shadow: 0 0 0 4px rgba(34,211,238,.4), 0 24px 70px -10px rgba(34,211,238,.8); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div class="glow a" id="gA"></div><div class="glow b" id="gB"></div><div class="grid"></div>
+
+    <!-- A1 hook -->
+    <div class="sc" id="a1">
+      <div class="c b" id="a1l1" style="top:560px;font-size:84px">경찰관 <span class="cyan">167명분</span>의 시간,</div>
+      <div class="c b amber" id="a1l2" style="top:700px;font-size:190px">1년 동안</div>
+      <div class="c b" id="a1l3" style="top:960px;font-size:104px">어디에 쓰일까요?</div>
+    </div>
+
+    <!-- A2 347만 -->
+    <div class="sc" id="a2">
+      <div class="thumbs" id="thumbs"></div>
+      <div class="c b" id="a2l1" style="top:480px;font-size:72px">▶ 블랙박스 <span class="red">신고 영상</span> 보기</div>
+      <div class="c" id="a2l2" style="top:640px"><span class="n" id="n347" style="font-size:330px">347</span><span class="b" style="font-size:150px">만 건</span></div>
+      <div class="c b muted" id="a2l3" style="top:1060px;font-size:52px">한 해 교통 공익신고 · 2025년</div>
+    </div>
+
+    <!-- A3 6분 -->
+    <div class="sc" id="a3">
+      <div class="c b" id="a3l1" style="top:360px;font-size:84px">한 건에 평균</div>
+      <svg class="ring" id="ring" viewBox="0 0 600 600">
+        <circle cx="300" cy="300" r="250" fill="none" stroke="rgba(148,163,214,.2)" stroke-width="34"/>
+        <circle id="ringArc" cx="300" cy="300" r="250" fill="none" stroke="#FFB020" stroke-width="34" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 300 300)"/>
+        <text id="n6" x="300" y="360" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="210" fill="#E6EAF5">6</text>
+        <text x="300" y="440" text-anchor="middle" font-family="IBM Plex Sans KR, sans-serif" font-weight="700" font-size="64" fill="#FFB020">분</text>
+      </svg>
+      <div class="chips" id="chips"><span class="chip">재생</span><span class="chip">되감기</span><span class="chip">화면 캡처</span><span class="chip">문서 작성</span></div>
+    </div>
+
+    <!-- A4 34.7만 시간 -->
+    <div class="sc" id="a4">
+      <div class="c" id="a4l1" style="top:340px"><span class="n cyan glowtxt" id="n347h" style="font-size:250px">34.7</span><span class="b" style="font-size:100px">만 시간</span></div>
+      <div class="c b" id="a4l2" style="top:640px;font-size:56px">= 경찰관 <span class="cyan">167명</span>이 1년 내내 일하는 시간</div>
+      <div class="people" id="people"></div>
+    </div>
+
+    <!-- A5 그래서 / logo -->
+    <div class="sc" id="a5">
+      <div class="c b" id="a5l1" style="top:780px;font-size:220px">그래서</div>
+      <div id="a5logo" style="position:absolute;inset:0">
+        <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br bp"></div>
+        <svg id="a5mark" viewBox="0 0 28 28" fill="none" style="position:absolute;left:430px;top:640px;width:220px;height:220px"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.7" fill="#22C55E"/></svg>
+        <div class="c b" id="a5name" style="top:900px;font-size:170px">FastPass</div>
+        <div class="c mono cyan" id="a5sub" style="top:1110px;font-size:40px;letter-spacing:.08em">교통 공익신고 영상 판독 AI</div>
+      </div>
+    </div>
+
+    <!-- A6 AI 먼저 / 승인만 -->
+    <div class="sc" id="a6">
+      <div class="c b" id="a6t1" style="top:330px;font-size:120px">AI가 <span class="cyan">먼저</span> 보고</div>
+      <div class="c b" id="a6t2" style="top:330px;font-size:120px">경찰관은 <span class="green">승인만</span></div>
+      <div class="frame" id="a6frame"></div>
+      <div class="btns" id="a6btns"><span class="btn">반려</span><span class="btn">수정</span><span class="btn ap" id="ap">승인<span class="burst" id="burst"></span></span></div>
+      <div class="c b" id="a6clock" style="top:1400px;font-size:50px">처리 시간 <span class="mono">0:58</span> <span class="tag" style="font-size:30px;padding:8px 14px;vertical-align:middle">목표</span></div>
+    </div>
+
+    <!-- A7 6분 → 1분대 -->
+    <div class="sc" id="a7">
+      <div class="c n" style="top:330px;font-size:150px;line-height:1;white-space:nowrap"><span id="t6" style="display:inline-block">6분</span><span id="tA" class="cyan" style="display:inline-block;margin:0 30px;font-family:var(--body);font-weight:500">→</span><span id="t1" class="cyan glowtxt" style="display:inline-block">1분대</span></div>
+      <div class="barlab" style="top:600px">지금</div><div class="bar before" id="barB" style="top:670px"></div>
+      <div class="barlab cyan" style="top:790px">패스트패스</div><div class="bar after" id="barA" style="top:860px"></div>
+      <div class="c" id="a7tag" style="top:970px;text-align:right;padding-right:60px"><span class="tag">목표치</span></div>
+      <div class="c stat" id="st1" style="top:1060px"><div class="v n cyan glowtxt"><span id="n289">28.9</span><small>만 시간</small></div><div class="k">해마다 줄어드는 판독 시간</div></div>
+      <div class="c stat" id="st2" style="top:1300px"><div class="v n"><span id="n139">139</span><small>명분</small></div><div class="k">단속·사고 예방 현장으로</div></div>
+    </div>
+
+    <!-- A8 CTA -->
+    <div class="sc" id="a8">
+      <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br bp"></div>
+      <div class="c b" id="a8l1" style="top:600px;font-size:130px">인천에서</div>
+      <div class="c b cyan glowtxt" id="a8l2" style="top:760px;font-size:130px">먼저 증명합니다</div>
+      <div class="c b" id="a8logo" style="top:980px;font-size:90px;display:flex;justify-content:center;align-items:center;gap:26px"><svg viewBox="0 0 28 28" fill="none" style="width:100px;height:100px"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.7" fill="#22C55E"/></svg>FastPass</div>
+      <div class="c" id="a8url" style="top:1150px"><span class="pill">fastpass-ai.netlify.app</span></div>
+      <div class="c muted" id="a8foot" style="top:1330px;font-size:30px;line-height:1.5">1분대 · 28.9만 시간 · 139명분은 목표치(인천 시범 검증에서 확정)<br>화면은 예시 데이터 · 경찰청 공식 서비스가 아닙니다</div>
+    </div>
+  </div>
+  <div id="flash"></div>
+</div>
+<script src="common.js"></script>
+<script>
+(function () {
+  var F = window.FP, P = F.P, eo = F.eo, eio = F.eio, A = F.A, back = F.back;
+  var $ = function (s) { return document.querySelector(s); };
+  var DUR = 25.5;
+
+  // build repeated pieces
+  var thumbs = $('#thumbs'), th = [];
+  for (var i = 0; i < 54; i++) { var d = document.createElement('i'); thumbs.appendChild(d); th.push(d); }
+  var people = $('#people'), ppl = [];
+  for (var k = 0; k < 167; k++) { var p = document.createElement('div'); p.className = 'person'; p.style.left = (k % 14) * 50 + 'px'; p.style.top = Math.floor(k / 14) * 58 + 'px'; people.appendChild(p); ppl.push(p); }
+  var cam = F.makeScene($('#a6frame'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('#chips .chip'));
+  var SLAMS = [0.05, 0.94, 1.88, 2.82, 3.3, 5.65, 8.44, 11.27, 12.19, 13.13, 15.94, 16.4, 17.81, 18.75, 21.6];
+  var FLASH = [[0.05, '#FF4D5E', .55], [2.82, '#3B82F6', .35], [8.44, '#22D3EE', .45], [12.19, '#FFFFFF', .7], [16.4, '#22C55E', .5], [18.75, '#22D3EE', .5], [21.6, '#3B82F6', .45]];
+  var SC = [['#a1', 0, 2.8], ['#a2', 2.8, 5.6], ['#a3', 5.6, 8.4], ['#a4', 8.4, 11.25], ['#a5', 11.25, 13.1], ['#a6', 13.1, 17.8], ['#a7', 17.8, 21.6], ['#a8', 21.6, 99]];
+
+  function sl(el, t, t0, extraY) { var s = F.slam(t, t0); A(el, s.o, 0, extraY || 0, s.s); }
+  function brackets(root, t, a, b, box) {
+    var k = eo(P(t, a, b)), st = [[-120, -120], [1110, -120], [-120, 1950], [1110, 1950]];
+    var en = [[box[0], box[1]], [box[2] - 90, box[1]], [box[0], box[3] - 90], [box[2] - 90, box[3] - 90]];
+    Array.prototype.forEach.call(root.querySelectorAll('.br'), function (el, i) {
+      A(el, 1, st[i][0] + (en[i][0] - st[i][0]) * k, st[i][1] + (en[i][1] - st[i][1]) * k, 1);
+    });
+  }
+
+  function render(t) {
+    A($('#gA'), 1, 300 + Math.sin(t * .4) * 160, -500 + Math.cos(t * .33) * 120);
+    A($('#gB'), 1, -600 + Math.cos(t * .3) * 160, 900 + Math.sin(t * .27) * 140);
+    var sh = F.shake(t, SLAMS, 16);
+    var zoom = 1 + 0.03 * Math.sin(t * 0.9);
+    $('#cam').style.transform = 'translate(' + sh[0].toFixed(1) + 'px,' + sh[1].toFixed(1) + 'px) scale(' + zoom.toFixed(4) + ')';
+    var fl = 0, fc = '#fff';
+    FLASH.forEach(function (f) { if (t >= f[0] && t < f[0] + 0.5) { var v = f[2] * Math.exp(-(t - f[0]) * 9); if (v > fl) { fl = v; fc = f[1]; } } });
+    $('#flash').style.background = fc; $('#flash').style.opacity = fl.toFixed(3);
+
+    SC.forEach(function (s) {
+      var el = $(s[0]), on = t >= s[1] && t < s[2];
+      F.vis(el, on);
+      if (on) { var out = P(t, s[2] - 0.16, s[2]); el.style.opacity = 1 - out; el.style.transform = 'scale(' + (1 + out * 0.18) + ')'; }
+    });
+
+    // A1
+    sl($('#a1l1'), t, 0.05); sl($('#a1l2'), t, 0.94); sl($('#a1l3'), t, 1.88);
+    // A2
+    sl($('#a2l1'), t, 2.82);
+    sl($('#a2l2'), t, 3.3);
+    $('#n347').textContent = Math.round(347 * eo(P(t, 3.3, 4.6)));
+    A($('#a2l3'), P(t, 4.2, 4.5), 0, (1 - eo(P(t, 4.2, 4.5))) * 30);
+    var lit = Math.floor(54 * P(t, 2.9, 4.6));
+    th.forEach(function (d, i) { d.classList.toggle('on', i < lit); });
+    // A3
+    sl($('#a3l1'), t, 5.65);
+    var rk = eio(P(t, 5.8, 7.0));
+    A($('#ring'), Math.min(1, P(t, 5.7, 5.9) * 1), 0, 0, 0.85 + 0.15 * eo(P(t, 5.7, 6.0)));
+    $('#ringArc').setAttribute('stroke-dashoffset', (1 - rk).toFixed(4));
+    $('#n6').textContent = Math.round(6 * eo(P(t, 5.8, 7.0)));
+    chips.forEach(function (c, i) { var a = 6.6 + i * 0.3, k = P(t, a, a + 0.25); A(c, Math.min(1, k * 3), 0, 0, t >= a ? 0.6 + 0.4 * back(k) : 0.6); });
+    // A4
+    sl($('#a4l1'), t, 8.44);
+    $('#n347h').textContent = (34.7 * eo(P(t, 8.5, 9.3))).toFixed(1);
+    A($('#a4l2'), P(t, 9.2, 9.5), 0, (1 - eo(P(t, 9.2, 9.5))) * 30);
+    var pl = Math.floor(167 * P(t, 9.4, 10.6));
+    ppl.forEach(function (p, i) { p.classList.toggle('on', i < pl); });
+    A($('#people'), P(t, 9.3, 9.5));
+    // A5
+    var g = F.slam(t, 11.27); A($('#a5l1'), g.o * (1 - P(t, 12.0, 12.19)), 0, 0, g.s * (1 + P(t, 12.0, 12.19) * 0.5));
+    var lg = t >= 12.19;
+    $('#a5logo').style.opacity = lg ? 1 : 0;
+    brackets($('#a5logo'), t, 12.19, 12.5, [180, 560, 900, 1230]);
+    var mk = F.slam(t, 12.19, 0.3); A($('#a5mark'), mk.o, 0, 0, mk.s);
+    A($('#a5name'), P(t, 12.3, 12.5), 0, (1 - eo(P(t, 12.3, 12.6))) * 40);
+    A($('#a5sub'), P(t, 12.5, 12.7));
+    // A6
+    var sw = P(t, 15.84, 15.94);
+    var s1 = F.slam(t, 13.13); A($('#a6t1'), s1.o * (1 - sw), 0, 0, s1.s);
+    var s2 = F.slam(t, 15.94); A($('#a6t2'), s2.o, 0, 0, s2.s);
+    var fin = eo(P(t, 13.2, 13.5)); A($('#a6frame'), fin, 0, (1 - fin) * 80);
+    var tc = 3.9 + 0.7 * P(t, 13.3, 14.7), boxes = t >= 15.1;
+    F.applyScene(cam, tc, { carBox: boxes, carTag: boxes, lightBox: boxes, stopLine: boxes ? 1 : 0, scan: (t >= 14.7 && t < 15.1) ? P(t, 14.7, 15.1) : undefined });
+    A($('#a6btns'), P(t, 15.9, 16.1), 0, (1 - eo(P(t, 15.9, 16.2))) * 50);
+    var on = t >= 16.4; $('#ap').classList.toggle('on', on);
+    A($('#ap'), 1, 0, 0, on ? 1 + 0.12 * Math.exp(-(t - 16.4) * 8) : 1);
+    var bk = P(t, 16.4, 17.1); A($('#burst'), bk > 0 && bk < 1 ? 1 - bk : 0, 0, 0, 0.5 + bk * 2.2);
+    A($('#a6clock'), P(t, 16.55, 16.8));
+    // A7
+    var a6 = F.slam(t, 17.81); A($('#t6'), a6.o, 0, 0, a6.s);
+    A($('#tA'), P(t, 18.28, 18.45), (1 - eo(P(t, 18.28, 18.5))) * -40, 0);
+    var a1 = F.slam(t, 18.75); A($('#t1'), a1.o, 0, 0, a1.s);
+    $('#barB').style.width = (840 * eo(P(t, 18.0, 18.6))).toFixed(1) + 'px';
+    $('#barA').style.width = (140 * eo(P(t, 18.75, 19.1))).toFixed(1) + 'px';
+    A($('#a7tag'), P(t, 20.4, 20.6));
+    A($('#st1'), P(t, 19.7, 19.9), 0, (1 - eo(P(t, 19.7, 20.0))) * 40);
+    $('#n289').textContent = (28.9 * eo(P(t, 19.7, 20.4))).toFixed(1);
+    A($('#st2'), P(t, 20.2, 20.4), 0, (1 - eo(P(t, 20.2, 20.5))) * 40);
+    $('#n139').textContent = Math.round(139 * eo(P(t, 20.2, 20.9)));
+    // A8
+    brackets($('#a8'), t, 21.6, 22.0, [80, 520, 1000, 1300]);
+    sl($('#a8l1'), t, 21.65); sl($('#a8l2'), t, 21.95);
+    A($('#a8logo'), P(t, 22.4, 22.7), 0, (1 - eo(P(t, 22.4, 22.8))) * 40);
+    var u = P(t, 22.8, 23.1); A($('#a8url'), u, 0, 0, t >= 22.8 ? 0.7 + 0.3 * back(u) : 0.7);
+    A($('#a8foot'), P(t, 23.3, 23.7));
+  }
+  F.boot(render, DUR);
+})();
+</script>
+</body>
+</html>

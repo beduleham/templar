@@ -1,0 +1,742 @@
+<title>패스트패스 모션 그래픽</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one 1920x1080 stage scaled into a 16:9 player; every frame is a pure function of time t */
+:root {
+  --night: #070B1A; --panel: #0F1630; --panel-2: #141D3D;
+  --line: rgba(148, 163, 214, .16); --line-strong: rgba(148, 163, 214, .32);
+  --cyan: #22D3EE; --blue: #3B82F6; --red: #FF4D5E; --amber: #FFB020; --green: #22C55E;
+  --text: #E6EAF5; --muted: #8A93B0; --paper: #F5F7FB; --ink: #0B1226; --ink-muted: #4A5573; --teal: #0E7490;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --num: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--text); font-family: var(--body); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.page {
+  max-width: 1280px; margin: 0 auto; padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.page-head span { color: var(--muted); font: 500 13px/1.4 var(--mono); }
+.viewport { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-radius: 14px; background: #000; border: 1px solid var(--line); }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: scale(var(--k, .5)); overflow: hidden; background: var(--night); }
+.controls { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.ctl-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.ctl-btn:hover { border-color: var(--cyan); }
+.ctl-btn:focus-visible, #scrub:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.ctl-btn svg { width: 16px; height: 16px; }
+#scrub { flex: 1; min-width: 0; accent-color: var(--cyan); }
+.time { flex: none; font: 500 13px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.chapters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chapters button { font: 500 13px/1 var(--body); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer; }
+.chapters button:hover, .chapters button.on { color: var(--text); border-color: var(--cyan); }
+.note { color: var(--muted); font-size: 13px; margin-top: 14px; line-height: 1.6; }
+
+/* render mode: bare 1920x1080 stage for frame capture */
+body.render { margin: 0; }
+body.render .page { max-width: none; padding: 0; }
+body.render .page-head, body.render .controls, body.render .chapters, body.render .note { display: none; }
+body.render .viewport { width: 1920px; height: 1080px; border-radius: 0; border: 0; aspect-ratio: auto; }
+body.render .stage { transform: none; }
+
+/* ---------- stage pieces ---------- */
+.abs { position: absolute; left: 0; top: 0; }
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 80px 80px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 78%);
+}
+.glow { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; filter: blur(10px); }
+.glow.a { background: radial-gradient(circle, rgba(34, 211, 238, .22), transparent 62%); }
+.glow.b { background: radial-gradient(circle, rgba(59, 130, 246, .24), transparent 62%); }
+.sc { position: absolute; inset: 0; display: none; }
+.br { position: absolute; left: 0; top: 0; width: 64px; height: 64px; border: 0 solid var(--cyan); filter: drop-shadow(0 0 10px rgba(34, 211, 238, .6)); }
+.br.tl { border-top-width: 6px; border-left-width: 6px; }
+.br.tr { border-top-width: 6px; border-right-width: 6px; }
+.br.bl { border-bottom-width: 6px; border-left-width: 6px; }
+.br.bp { border-bottom-width: 6px; border-right-width: 6px; }
+.eyebrow { font: 500 26px/1 var(--mono); letter-spacing: .12em; color: var(--cyan); text-transform: uppercase; }
+.grad { background: linear-gradient(100deg, var(--cyan), var(--blue) 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.n { font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.muted { color: var(--muted); }
+.tag { display: inline-block; font: 500 22px/1 var(--mono); color: var(--amber); border: 2px solid rgba(255, 176, 32, .5); padding: 8px 12px; border-radius: 6px; }
+
+/* s1 */
+#s1 .title { position: absolute; left: 0; width: 1920px; top: 500px; text-align: center; font-size: 132px; font-weight: 700; letter-spacing: -0.03em; }
+#s1 .sub { position: absolute; left: 0; width: 1920px; top: 682px; text-align: center; }
+#s1 svg { position: absolute; left: 885px; top: 332px; width: 150px; height: 150px; overflow: visible; }
+
+/* s2 */
+.g { position: absolute; transform-origin: 0 0; }
+.g .lab { font-size: 46px; color: var(--muted); font-weight: 500; }
+.g .big { font-size: 290px; line-height: 1; margin-top: 10px; }
+.g .unit { font-size: 100px; font-family: var(--body); font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 10px; }
+.g .cap { font-size: 34px; color: var(--muted); margin-top: 18px; }
+#gR .big { color: var(--cyan); text-shadow: 0 0 60px rgba(34, 211, 238, .45); }
+#gR .eq { font-size: 160px; color: var(--muted); margin-right: 26px; font-weight: 500; }
+.people { position: absolute; left: 160px; top: 742px; width: 1600px; height: 80px; }
+.person { position: absolute; width: 14px; height: 28px; }
+.person::before { content: ""; position: absolute; left: 3px; top: 0; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.person::after { content: ""; position: absolute; left: 0; top: 11px; width: 14px; height: 15px; border-radius: 6px 6px 2px 2px; background: currentColor; }
+.person { color: rgba(148, 163, 214, .22); }
+.person.on { color: var(--cyan); filter: drop-shadow(0 0 4px rgba(34, 211, 238, .8)); }
+#s2 .cap2 { position: absolute; left: 160px; top: 850px; font-size: 52px; font-weight: 700; }
+#s2 .cap2 b { color: var(--cyan); }
+#s2 .formula { position: absolute; left: 160px; top: 960px; font: 500 28px/1 var(--mono); color: var(--muted); }
+
+/* s3 */
+#s3 .title { position: absolute; left: 160px; top: 120px; }
+#s3 .title h2 { margin: 0; font-size: 112px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+#s3 .title p { margin: 14px 0 0; font-size: 34px; color: var(--muted); }
+#s3 .callout { position: absolute; left: 1060px; top: 150px; width: 700px; padding: 30px 34px; border-radius: 20px; border: 2px solid var(--line-strong); background: rgba(15, 22, 48, .8); }
+#s3 .callout b { display: block; font-size: 40px; line-height: 1.35; }
+#s3 .callout span { display: block; margin-top: 12px; font: 500 24px/1.4 var(--mono); color: var(--muted); }
+#s3 svg { position: absolute; left: 120px; top: 380px; width: 1640px; height: 640px; overflow: visible; }
+#s3 .src { position: absolute; left: 160px; top: 1020px; font-size: 20px; color: var(--muted); }
+
+/* s4 */
+#s4 .left { position: absolute; left: 120px; top: 150px; width: 660px; }
+#s4 h2 { margin: 22px 0 0; font-size: 64px; line-height: 1.18; font-weight: 700; letter-spacing: -0.03em; }
+.steps { position: absolute; left: 120px; top: 440px; width: 620px; }
+.step { position: relative; height: 130px; padding-left: 34px; border-left: 4px solid var(--line-strong); }
+.step .no { font: 600 22px/1 var(--mono); color: var(--muted); letter-spacing: .06em; padding-top: 14px; }
+.step .t { font-size: 40px; font-weight: 700; margin-top: 10px; color: var(--muted); }
+.step .d { font-size: 22px; color: var(--muted); margin-top: 4px; opacity: .7; }
+.step.on { border-left-color: var(--cyan); }
+.step.on .no { color: var(--cyan); }
+.step.on .t { color: var(--text); }
+.step.done .t { color: var(--text); }
+.step.done .no { color: var(--green); }
+.console { position: absolute; left: 800px; top: 100px; width: 1000px; padding: 20px; border-radius: 26px; border: 2px solid var(--line-strong); background: linear-gradient(180deg, rgba(20, 29, 61, .95), rgba(12, 18, 40, .95)); box-shadow: 0 60px 140px -40px rgba(34, 211, 238, .4); }
+.c-bar { display: flex; align-items: center; gap: 14px; font: 500 20px/1 var(--mono); color: var(--muted); padding: 2px 4px 16px; }
+.c-bar .live { color: var(--cyan); display: inline-flex; align-items: center; gap: 10px; }
+.c-bar .live::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+.c-bar .case { margin-left: auto; }
+.screen { border-radius: 14px; overflow: hidden; background: #050816; }
+.screen svg { display: block; width: 960px; height: 540px; }
+.tl { position: relative; height: 92px; margin: 8px 8px 0; }
+.tl-track { position: absolute; left: 0; right: 0; top: 46px; height: 6px; border-radius: 3px; background: rgba(148, 163, 214, .18); }
+.tl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(34, 211, 238, .4), var(--cyan)); }
+.tl-mark { position: absolute; top: 38px; width: 4px; height: 22px; border-radius: 2px; }
+.tl-mark span { position: absolute; bottom: 30px; font: 600 19px/1 var(--mono); white-space: nowrap; }
+.tl-mark.amber { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+.tl-mark.amber span { right: 6px; color: var(--amber); }
+.tl-mark.red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+.tl-mark.red span { left: 6px; color: var(--red); }
+.tl-gap { position: absolute; top: 68px; font: 700 19px/1 var(--mono); transform: translateX(-50%); }
+.tl-e { position: absolute; top: 68px; font: 400 18px/1 var(--mono); color: var(--muted); }
+.verdict { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; margin-top: 6px; padding: 22px 24px; border-radius: 16px; background: rgba(7, 11, 26, .6); border: 1.5px solid var(--line); }
+.verdict dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 8px 16px; }
+.verdict dt { font: 500 19px/1.7 var(--mono); color: var(--muted); }
+.verdict dd { margin: 0; font-size: 23px; line-height: 1.5; }
+.verdict .vio { color: var(--red); font-weight: 700; }
+.verdict .ev { color: var(--amber); font-weight: 600; }
+.acts { display: grid; gap: 12px; justify-items: end; }
+.btns { display: flex; gap: 10px; position: relative; }
+.mini { font: 700 22px/1 var(--body); padding: 16px 20px; border-radius: 12px; border: 2px solid var(--line-strong); color: var(--muted); }
+.mini.ap { color: var(--green); border-color: rgba(34, 197, 94, .55); }
+.mini.ap.on { background: var(--green); color: #032010; box-shadow: 0 0 0 6px rgba(34, 197, 94, .25), 0 0 36px rgba(34, 197, 94, .6); }
+.burst { position: absolute; right: 0; top: 50%; width: 120px; height: 120px; margin: -60px -14px 0 0; border-radius: 50%; border: 4px solid var(--green); }
+.clock { font: 500 20px/1 var(--mono); color: var(--muted); }
+.clock b { color: var(--text); }
+.stamp { font: 700 20px/1 var(--mono); color: var(--green); }
+
+/* s5 */
+#s5 .title { position: absolute; left: 0; width: 1920px; top: 120px; text-align: center; font-size: 210px; line-height: 1; }
+#s5 .title span { display: inline-block; }
+#s5 .title .arrow { color: var(--cyan); margin: 0 40px; font-family: var(--body); font-weight: 500; }
+#s5 .title .after { color: var(--cyan); text-shadow: 0 0 70px rgba(34, 211, 238, .5); }
+.bars { position: absolute; left: 300px; top: 430px; width: 1320px; }
+.bar-lab { font-size: 32px; font-weight: 600; color: var(--muted); }
+.bar-lab b { color: var(--cyan); }
+.bar-row { position: relative; height: 46px; margin: 14px 0 34px; }
+.bar { position: absolute; left: 0; top: 0; height: 46px; border-radius: 23px; }
+.bar.before { background: repeating-linear-gradient(90deg, rgba(148, 163, 214, .55) 0 26px, rgba(148, 163, 214, .28) 26px 32px); }
+.bar.after { background: linear-gradient(90deg, var(--cyan), var(--blue)); box-shadow: 0 0 34px rgba(34, 211, 238, .6); }
+.ghost { position: absolute; left: 236px; top: 0; height: 46px; width: 1084px; border-radius: 23px; border: 3px dashed rgba(148, 163, 214, .5); display: grid; place-items: center; font: 600 24px/1 var(--mono); color: var(--muted); }
+.axis { position: relative; height: 30px; margin-top: -12px; }
+.axis span { position: absolute; top: 0; transform: translateX(-50%); font: 500 22px/1 var(--mono); color: var(--muted); }
+.stats { position: absolute; left: 300px; top: 820px; width: 1320px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.stats .v { font-size: 120px; line-height: 1; color: var(--cyan); text-shadow: 0 0 50px rgba(34, 211, 238, .4); }
+.stats .v small { font: 600 44px var(--body); color: var(--muted); margin-left: 10px; letter-spacing: 0; text-shadow: none; }
+.stats .k { font-size: 28px; color: var(--muted); margin-top: 14px; }
+#s5 .tag { position: absolute; right: 300px; top: 770px; }
+
+/* s6 (light) */
+.paper { position: absolute; inset: 0; background: var(--paper); }
+#s6 .title { position: absolute; left: 0; width: 1920px; top: 170px; text-align: center; color: var(--ink); }
+#s6 .title .eyebrow { color: var(--teal); }
+#s6 .title h2 { margin: 26px 0 0; font-size: 80px; font-weight: 700; letter-spacing: -0.03em; }
+#s6 .title p { margin: 18px 0 0; font-size: 32px; color: var(--ink-muted); }
+.card { position: absolute; top: 480px; width: 500px; height: 440px; padding: 52px 48px; border-radius: 28px; background: #fff; border: 2px solid #D9DFEC; color: var(--ink); box-shadow: 0 30px 60px -30px rgba(11, 18, 38, .25); }
+.card .ic { width: 96px; height: 96px; border-radius: 22px; background: #E6F4F7; color: var(--teal); display: grid; place-items: center; }
+.card .ic svg { width: 54px; height: 54px; }
+.card h3 { margin: 34px 0 0; font-size: 42px; letter-spacing: -0.02em; }
+.card p { margin: 18px 0 0; font-size: 28px; line-height: 1.55; color: var(--ink-muted); }
+
+/* s7 */
+#s7 .title { position: absolute; left: 160px; top: 140px; }
+#s7 .title h2 { margin: 22px 0 0; font-size: 104px; font-weight: 700; letter-spacing: -0.03em; }
+#s7 .title p { margin: 16px 0 0; font-size: 34px; color: var(--muted); }
+.road { position: absolute; left: 160px; top: 560px; height: 20px; border-radius: 10px; background: #1A2244; overflow: hidden; }
+.road::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: repeating-linear-gradient(90deg, rgba(230, 234, 245, .55) 0 26px, transparent 26px 48px); }
+.road-done { position: absolute; left: 160px; top: 560px; height: 20px; border-radius: 10px; background: linear-gradient(90deg, rgba(34, 211, 238, .25), var(--cyan)); box-shadow: 0 0 24px rgba(34, 211, 238, .6); }
+.car { position: absolute; left: 0; top: 542px; width: 96px; height: 56px; border-radius: 16px; background: var(--cyan); color: #04111F; display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(34, 211, 238, .2), 0 0 40px rgba(34, 211, 238, .8); }
+.car svg { width: 56px; height: 34px; }
+.now { position: absolute; left: 160px; top: 488px; font: 600 24px/1 var(--mono); color: var(--cyan); transform: translateX(-50%); }
+.stop-dot { position: absolute; top: 556px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--night); border: 4px solid var(--line-strong); }
+.stop-dot.on { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 20px var(--cyan); }
+.stop-lab { position: absolute; top: 636px; width: 330px; margin-left: -165px; text-align: center; }
+.stop-lab .w { font: 600 26px/1 var(--mono); color: var(--cyan); }
+.stop-lab .h { font-size: 42px; font-weight: 700; margin-top: 16px; letter-spacing: -0.02em; }
+.stop-lab .gl { display: inline-block; margin-top: 16px; font-size: 25px; color: var(--muted); padding: 8px 14px; border-radius: 8px; border: 2px solid var(--line-strong); }
+
+/* s8 */
+#s8 .l1, #s8 .l2 { position: absolute; left: 0; width: 1920px; text-align: center; font-size: 96px; font-weight: 700; letter-spacing: -0.03em; }
+#s8 .l1 { top: 380px; }
+#s8 .l2 { top: 500px; }
+#s8 .row { position: absolute; left: 0; width: 1920px; top: 650px; display: flex; justify-content: center; align-items: center; gap: 28px; }
+#s8 .logo { display: flex; align-items: center; gap: 16px; font-size: 50px; font-weight: 700; }
+#s8 .logo svg { width: 60px; height: 60px; }
+#s8 .pill { font-size: 34px; font-weight: 700; color: #04111F; padding: 20px 34px; border-radius: 999px; background: linear-gradient(135deg, var(--cyan), var(--blue)); box-shadow: 0 0 0 2px rgba(34, 211, 238, .4), 0 18px 50px -10px rgba(34, 211, 238, .7); }
+#s8 .foot { position: absolute; left: 0; width: 1920px; top: 970px; text-align: center; font-size: 22px; color: var(--muted); }
+
+/* global */
+.mark-sm { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700; }
+.mark-sm svg { width: 36px; height: 36px; }
+.prog { position: absolute; left: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 12px var(--cyan); }
+</style>
+
+<div class="page">
+  <div class="page-head">
+    <h1>패스트패스 모션 그래픽</h1>
+    <span>1920×1080 · 55초 · 소리 없음</span>
+  </div>
+  <div class="viewport" id="viewport">
+    <div class="stage" id="stage" role="img" aria-label="패스트패스 소개 모션 그래픽: 문제의 크기, 신고 폭증, AI 판독과 담당자 승인, 6분에서 1분대로, 보안, 로드맵, 시범 도입 문의">
+
+      <div class="glow a" id="glowA"></div>
+      <div class="glow b" id="glowB"></div>
+      <div class="bg-grid"></div>
+
+      <!-- S1 logo -->
+      <div class="sc" id="s1">
+        <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br bp"></div>
+        <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path class="draw" pathLength="1" d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2" stroke-dasharray="1" stroke-dashoffset="1"/>
+          <path class="draw" pathLength="1" d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>
+          <circle class="dot" cx="14" cy="21" r="1.7" fill="#22C55E"/>
+        </svg>
+        <div class="title">FastPass</div>
+        <div class="sub eyebrow">교통 공익신고 영상 판독 AI · 패스트패스</div>
+      </div>
+
+      <!-- S2 numbers -->
+      <div class="sc" id="s2">
+        <div class="g" id="g347" style="left:160px;top:250px">
+          <div class="lab">해마다</div>
+          <div><span class="big n" id="n347">347</span><span class="unit">만 건</span></div>
+          <div class="cap">교통법규 위반 공익신고 · 2025년</div>
+        </div>
+        <div class="g" id="g6" style="left:1120px;top:250px">
+          <div class="lab">× 건당 재생·판독</div>
+          <div><span class="big n" id="n6">6</span><span class="unit">분</span></div>
+          <div class="cap">대표자 재직 시 관찰</div>
+        </div>
+        <div class="g" id="gR" style="left:160px;top:400px">
+          <div><span class="eq n">=</span><span class="big n" id="n347h">34.7</span><span class="unit">만 시간</span></div>
+        </div>
+        <div class="people" id="people"></div>
+        <div class="cap2" id="cap2">경찰관 <b>167명</b>이 1년 내내 영상만 보는 시간</div>
+        <div class="formula" id="formula">3,470,000건 × 6분 ÷ 60 = 347,000시간 ÷ 1인 연 2,080시간 = 약 167명</div>
+      </div>
+
+      <!-- S3 growth -->
+      <div class="sc" id="s3">
+        <div class="title" id="s3t"><h2>13년 새 <span class="grad">20배</span></h2><p>교통법규 위반 공익신고 건수</p></div>
+        <div class="callout" id="s3c"><b>판독은 지금도 한 건씩, 사람이 직접 합니다</b><span>담당자 663명 · 1인당 연 약 5,200건</span></div>
+        <svg viewBox="0 0 1640 640" aria-hidden="true">
+          <defs><linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity=".3"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs>
+          <g id="s3axes" font-family="JetBrains Mono, monospace" font-size="22" fill="#8A93B0">
+            <line x1="180" x2="1580" y1="560" y2="560" stroke="rgba(148,163,214,.4)" stroke-width="2"/>
+            <line x1="180" x2="1580" y1="430" y2="430" stroke="rgba(148,163,214,.12)" stroke-width="2"/>
+            <line x1="180" x2="1580" y1="300" y2="300" stroke="rgba(148,163,214,.12)" stroke-width="2"/>
+            <line x1="180" x2="1580" y1="170" y2="170" stroke="rgba(148,163,214,.12)" stroke-width="2"/>
+            <line x1="180" x2="1580" y1="40" y2="40" stroke="rgba(148,163,214,.12)" stroke-width="2"/>
+            <text x="160" y="568" text-anchor="end">0</text>
+            <text x="160" y="438" text-anchor="end">100만</text>
+            <text x="160" y="308" text-anchor="end">200만</text>
+            <text x="160" y="178" text-anchor="end">300만</text>
+            <text x="160" y="48" text-anchor="end">400만</text>
+            <text x="180" y="604" text-anchor="middle">2012</text>
+            <text x="1149.2" y="604" text-anchor="middle">2021</text>
+            <text x="1580" y="604" text-anchor="middle">2025</text>
+          </g>
+          <path id="s3area" d="M180 538.3 L1149.2 182.1 L1580 108.9 L1580 560 L180 560 Z" fill="url(#g-area)"/>
+          <path id="s3line" pathLength="1" d="M180 538.3 L1149.2 182.1 L1580 108.9" fill="none" stroke="#22D3EE" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>
+          <g font-family="Space Grotesk, sans-serif" font-weight="700">
+            <g id="pt0"><circle cx="180" cy="538.3" r="10" fill="#070B1A" stroke="#22D3EE" stroke-width="5"/><text x="200" y="510" font-size="34" fill="#E6EAF5">16.7만</text></g>
+            <g id="pt1"><circle cx="1149.2" cy="182.1" r="10" fill="#070B1A" stroke="#22D3EE" stroke-width="5"/><text x="1130" y="150" font-size="34" fill="#E6EAF5" text-anchor="end">290.7만</text></g>
+            <g id="pt2"><circle cx="1580" cy="108.9" r="14" fill="#22D3EE"/><text x="1580" y="70" font-size="48" fill="#22D3EE" text-anchor="end">347만</text></g>
+          </g>
+        </svg>
+        <div class="src" id="s3s">출처: 서울신문 2017.11. · 문화일보 2022 · 한국경제 2026.3.</div>
+      </div>
+
+      <!-- S4 solution -->
+      <div class="sc" id="s4">
+        <div class="left" id="s4l">
+          <div class="eyebrow">작동 방식</div>
+          <h2>AI가 먼저 보고,<br>경찰관은 <span class="grad">승인만</span> 한다</h2>
+        </div>
+        <div class="steps" id="steps">
+          <div class="step"><div class="no">STEP 01</div><div class="t">위반 구간 추출</div><div class="d">의심 구간과 차량을 자동으로 표시</div></div>
+          <div class="step"><div class="no">STEP 02</div><div class="t">위반 유형과 근거 제안</div><div class="d">신호 변환과 정지선 통과의 시점 차이 계산</div></div>
+          <div class="step"><div class="no">STEP 03</div><div class="t">처분 문서 초안</div><div class="d">일시·장소·항목이 채워진 초안</div></div>
+          <div class="step"><div class="no">STEP 04</div><div class="t">담당자 최종 승인</div><div class="d">승인·수정·반려는 경찰관이 결정</div></div>
+        </div>
+        <div class="console" id="console">
+          <div class="c-bar"><span class="live">AI 판독 중</span><span class="case">신고 #2026-114832 · 예시</span></div>
+          <div class="screen">
+            <svg id="scene" viewBox="0 0 640 360" aria-hidden="true">
+              <defs>
+                <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1230"/><stop offset="1" stop-color="#1B2650"/></linearGradient>
+                <linearGradient id="g-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232C4E"/><stop offset="1" stop-color="#121931"/></linearGradient>
+                <linearGradient id="g-scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22D3EE" stop-opacity="0"/><stop offset="1" stop-color="#22D3EE" stop-opacity=".35"/></linearGradient>
+              </defs>
+              <rect width="640" height="360" fill="url(#g-sky)"/>
+              <g fill="#121A3A"><rect x="0" y="92" width="58" height="60"/><rect x="62" y="70" width="44" height="82"/><rect x="110" y="104" width="60" height="48"/><rect x="176" y="84" width="38" height="68"/><rect x="420" y="88" width="46" height="64"/><rect x="470" y="62" width="52" height="90"/><rect x="528" y="100" width="40" height="52"/><rect x="572" y="78" width="68" height="74"/></g>
+              <g fill="#2B3767" opacity=".8"><rect x="70" y="80" width="6" height="5"/><rect x="84" y="94" width="6" height="5"/><rect x="480" y="72" width="6" height="5"/><rect x="494" y="88" width="6" height="5"/><rect x="584" y="90" width="6" height="5"/></g>
+              <polygon points="-40,360 680,360 340,150 300,150" fill="url(#g-road)"/>
+              <polygon points="0,236 640,236 640,206 0,206" fill="#1C2446" opacity=".7"/>
+              <g stroke="#C9D1E6" stroke-width="2" stroke-dasharray="18 16" opacity=".55"><line x1="213" y1="360" x2="313" y2="150"/><line x1="427" y1="360" x2="327" y2="150"/></g>
+              <g fill="#C9D1E6" opacity=".5"><rect x="162" y="238" width="12" height="10"/><rect x="186" y="238" width="12" height="10"/><rect x="210" y="238" width="12" height="10"/><rect x="234" y="238" width="12" height="10"/><rect x="258" y="238" width="12" height="10"/><rect x="282" y="238" width="12" height="10"/><rect x="306" y="238" width="12" height="10"/><rect x="330" y="238" width="12" height="10"/><rect x="354" y="238" width="12" height="10"/><rect x="378" y="238" width="12" height="10"/><rect x="402" y="238" width="12" height="10"/><rect x="426" y="238" width="12" height="10"/><rect x="450" y="238" width="12" height="10"/><rect x="474" y="238" width="12" height="10"/></g>
+              <line x1="130" y1="255" x2="510" y2="255" stroke="#E6EAF5" stroke-width="4"/>
+              <line class="sl-hi" x1="130" y1="255" x2="510" y2="255" stroke="#22D3EE" stroke-width="6" opacity="0"/>
+              <line x1="520" y1="58" x2="520" y2="236" stroke="#3A4673" stroke-width="5"/>
+              <line x1="452" y1="60" x2="520" y2="60" stroke="#3A4673" stroke-width="4"/>
+              <rect x="380" y="49" width="72" height="24" rx="5" fill="#0A0E1C" stroke="#3A4673"/>
+              <circle class="lamp-r" cx="395" cy="61" r="7" fill="#3A1218"/>
+              <circle class="lamp-y" cx="416" cy="61" r="7" fill="#3A2A12"/>
+              <circle class="lamp-g" cx="437" cy="61" r="7" fill="#22C55E"/>
+              <g class="car-ahead" transform="translate(320 335) scale(.83)">
+                <rect x="-54" y="-104" width="108" height="36" rx="12" fill="#AAB4CC"/>
+                <rect x="-45" y="-98" width="90" height="24" rx="6" fill="#18213F"/>
+                <rect x="-70" y="-78" width="140" height="62" rx="12" fill="#D3D9E8"/>
+                <rect x="-66" y="-66" width="24" height="10" rx="3" fill="#FF4D5E"/>
+                <rect x="42" y="-66" width="24" height="10" rx="3" fill="#FF4D5E"/>
+                <rect x="-24" y="-46" width="48" height="15" rx="2" fill="#F4F6FB" stroke="#6B7593"/>
+                <text x="0" y="-34.5" font-size="10" text-anchor="middle" fill="#0B1226" font-family="IBM Plex Sans KR, sans-serif" font-weight="700">12가 3456</text>
+                <rect x="-72" y="-22" width="144" height="10" rx="4" fill="#9AA4BD"/>
+                <rect x="-64" y="-14" width="24" height="14" rx="3" fill="#05070F"/>
+                <rect x="40" y="-14" width="24" height="14" rx="3" fill="#05070F"/>
+              </g>
+              <rect class="scan-glow" x="0" y="-40" width="640" height="40" fill="url(#g-scan)" opacity="0"/>
+              <rect class="scan" x="0" y="0" width="640" height="2" fill="#22D3EE" opacity="0"/>
+              <rect class="bb-car" x="0" y="0" width="10" height="10" fill="none" stroke="#FF4D5E" stroke-width="2.5" opacity="0"/>
+              <g class="bb-car-tag" opacity="0">
+                <rect class="bb-car-tag-bg" x="254" y="162" width="132" height="19" rx="3" fill="#FF4D5E"/>
+                <text class="bb-car-tag-tx" x="320" y="175.5" font-size="11.5" text-anchor="middle" fill="#14040A" font-family="IBM Plex Sans KR, sans-serif" font-weight="700">차량 #1 · 신호위반 의심</text>
+              </g>
+              <rect class="bb-light" x="372" y="42" width="88" height="38" fill="none" stroke="#FFB020" stroke-width="2.5" opacity="0"/>
+              <g class="bb-light-tag" opacity="0">
+                <rect x="372" y="84" width="104" height="19" rx="3" fill="#FFB020"/>
+                <text x="424" y="97.5" font-size="11" text-anchor="middle" fill="#1A1003" font-family="JetBrains Mono, monospace" font-weight="600">적색 점등 04.12</text>
+              </g>
+              <path d="M0 360 Q320 322 640 360 Z" fill="#04060D"/>
+              <g fill="none" stroke="#E6EAF5" stroke-width="2" opacity=".6"><path d="M16 36V16h20M604 16h20v20M624 324v20h-20M36 344H16v-20"/></g>
+              <circle cx="40" cy="38" r="5" fill="#FF4D5E"/>
+              <text x="52" y="42.5" font-size="13" fill="#E6EAF5" font-family="JetBrains Mono, monospace" font-weight="600">REC · CAM-F</text>
+              <text class="tc" x="600" y="42.5" font-size="13" text-anchor="end" fill="#E6EAF5" font-family="JetBrains Mono, monospace" font-weight="600">0:03.40</text>
+              <text x="40" y="330" font-size="11" fill="#8A93B0" font-family="JetBrains Mono, monospace">2026.11.12 08:41 · 예시 영상</text>
+            </svg>
+          </div>
+          <div class="tl">
+            <div class="tl-track"><div class="tl-fill" id="tlFill"></div></div>
+            <div class="tl-mark amber" style="left:60%"><span>적색 점등 04.12</span></div>
+            <div class="tl-mark red" style="left:76.67%"><span>정지선 통과 04.32</span></div>
+            <div class="tl-gap" style="left:68.3%">Δ 0.20초</div>
+            <span class="tl-e" style="left:0">03.40</span><span class="tl-e" style="right:0">04.60</span>
+          </div>
+          <div class="verdict">
+            <dl>
+              <dt>위반 유형</dt><dd data-row><span class="vio">신호위반</span> · 도로교통법 제5조</dd>
+              <dt>판단 근거</dt><dd data-row>적색 점등 후 <span class="ev">0.20초</span>에 정지선 통과</dd>
+              <dt>근거 화면</dt><dd data-row>프레임 2장 저장</dd>
+              <dt>문서 초안</dt><dd data-row>위반 일시·장소·항목 작성 완료</dd>
+            </dl>
+            <div class="acts">
+              <span class="stamp" id="stamp">✓ 담당자 승인 완료</span>
+              <div class="btns"><span class="mini">반려</span><span class="mini">수정</span><span class="mini ap" id="ap">승인</span><span class="burst" id="burst"></span></div>
+              <span class="clock">처리 시간 <b id="clock">00:00</b> · 목표</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- S5 before/after -->
+      <div class="sc" id="s5">
+        <div class="title n"><span id="t6">6분</span><span class="arrow" id="tArrow">→</span><span class="after" id="t1">1분대</span></div>
+        <div class="bars">
+          <div class="bar-lab">지금 · 수작업 판독</div>
+          <div class="bar-row"><div class="bar before" id="barB"></div></div>
+          <div class="bar-lab"><b>패스트패스</b> · AI 제안 + 승인</div>
+          <div class="bar-row"><div class="ghost" id="ghost">줄어드는 시간 약 5분</div><div class="bar after" id="barA"></div></div>
+          <div class="axis" id="axis"><span style="left:0">0분</span><span style="left:220px">1</span><span style="left:440px">2</span><span style="left:660px">3</span><span style="left:880px">4</span><span style="left:1100px">5</span><span style="left:1320px">6분</span></div>
+        </div>
+        <span class="tag" id="s5tag">목표치 · 인천 시범 검증에서 확정</span>
+        <div class="stats" id="stats">
+          <div><div class="v n"><span id="n289">28.9</span><small>만 시간</small></div><div class="k">해마다 줄어드는 판독 시간 (전국 기준)</div></div>
+          <div><div class="v n"><span id="n139">139</span><small>명분</small></div><div class="k">단속·사고 예방 현장으로 돌아가는 인력</div></div>
+        </div>
+      </div>
+
+      <!-- S6 security -->
+      <div class="sc" id="s6">
+        <div class="paper" id="paper"></div>
+        <div class="title" id="s6t">
+          <div class="eyebrow">보안 · 신뢰</div>
+          <h2>영상은 경찰 내부망 밖으로 나가지 않습니다</h2>
+          <p>신고 영상에는 차량번호와 얼굴이 담겨 있습니다</p>
+        </div>
+        <div class="card" style="left:160px">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <h3>내부망 설치형</h3>
+          <p>판독 엔진을 경찰 내부망에 설치합니다. 영상이 외부 서버로 나가지 않습니다.</p>
+        </div>
+        <div class="card" style="left:710px">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M15 11.5l1.8 1.8 3.2-3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>담당자 최종 승인</h3>
+          <p>AI는 제안만 합니다. 처분은 담당 경찰관이 결정합니다.</p>
+        </div>
+        <div class="card" style="left:1260px">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>AI 영향평가·보안 검토</h3>
+          <p>도입 전 공공분야 AI 영향평가와 보안 검토를 거칩니다.</p>
+        </div>
+      </div>
+
+      <!-- S7 roadmap -->
+      <div class="sc" id="s7">
+        <div class="title" id="s7t">
+          <div class="eyebrow">로드맵</div>
+          <h2>인천에서 전국으로</h2>
+          <p>인천 한 곳의 실측 결과가 전국 조달로 가는 입장권입니다</p>
+        </div>
+        <div class="road" id="road"></div>
+        <div class="road-done" id="roadDone"></div>
+        <div class="now" id="now">지금 · 1R</div>
+        <div id="stops"></div>
+        <div class="car" id="car"><svg viewBox="0 0 30 18" fill="none"><path d="M3 12V9l3-5h13l5 5h3v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="13" r="2.5" fill="currentColor"/><circle cx="22" cy="13" r="2.5" fill="currentColor"/></svg></div>
+      </div>
+
+      <!-- S8 end -->
+      <div class="sc" id="s8">
+        <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br bp"></div>
+        <div class="l1" id="l1">인천에서 먼저 증명합니다.</div>
+        <div class="l2 grad" id="l2">함께할 경찰서를 찾습니다</div>
+        <div class="row" id="endRow">
+          <div class="logo"><svg viewBox="0 0 28 28" fill="none"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.7" fill="#22C55E"/></svg>FastPass</div>
+          <div class="pill">시범 도입 문의</div>
+        </div>
+        <div class="foot" id="foot">6분 → 1분대, 28.9만 시간, 139명분은 목표치이며 인천 시범 검증에서 확정합니다 · 화면은 예시 데이터 · 경찰청 공식 서비스가 아닙니다</div>
+      </div>
+
+      <div class="mark-sm" id="markSm"><svg viewBox="0 0 28 28" fill="none"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.4"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.4" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.7" fill="#22C55E"/></svg>FastPass</div>
+      <div class="prog" id="prog"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl-btn" id="play" type="button" aria-label="일시정지"></button>
+    <input id="scrub" type="range" min="0" max="55" step="0.01" value="0" aria-label="재생 위치">
+    <span class="time" id="time">0:00 / 0:55</span>
+  </div>
+  <div class="chapters" id="chapters"></div>
+  <p class="note">6분 → 1분대, 28.9만 시간, 139명분은 목표치입니다. 콘솔 화면과 영상은 연출용 예시 데이터입니다.</p>
+</div>
+
+<script>
+(function () {
+  var DUR = 55;
+  var RENDER = !!window.__RENDER;
+  if (RENDER) document.body.classList.add('render');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var cl = function (x, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, x)); };
+  var P = function (t, a, b) { return cl((t - a) / (b - a)); };
+  var eo = function (x) { return 1 - Math.pow(1 - x, 3); };
+  var eio = function (x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  var back = function (x) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  function A(el, o, x, y, s) { el.style.opacity = o; el.style.transform = 'translate(' + (x || 0) + 'px,' + (y || 0) + 'px) scale(' + (s === undefined ? 1 : s) + ')'; }
+  function inout(t, a, b, c, d) { return Math.min(eo(P(t, a, b)), 1 - eio(P(t, c, d))); }
+  function scene(id, t, a, b) { var el = $(id); var on = t >= a && t < b; el.style.display = on ? 'block' : 'none'; return on; }
+
+  /* ---------- scene model shared with the landing page ---------- */
+  var T_RED = 4.12, T_CROSS = 4.32, STOP_Y = 255;
+  function carY(tc) { return STOP_Y - (tc - T_CROSS) * 86.96; }
+  function carScale(y) { return Math.max(0.2, (y - 150) / 210 * 0.95); }
+  function lightAt(tc) { return tc >= T_RED ? 'r' : (tc >= 3.6 ? 'y' : 'g'); }
+  var LAMP = { r: ['#FF4D5E', '#3A1218'], y: ['#FFB020', '#3A2A12'], g: ['#22C55E', '#0F3320'] };
+  var svg = $('#scene');
+  function applyScene(tc, boxes) {
+    var y = carY(tc), s = carScale(y);
+    $('.car-ahead', svg).setAttribute('transform', 'translate(320 ' + y.toFixed(1) + ') scale(' + s.toFixed(4) + ')');
+    var st = lightAt(tc);
+    ['r', 'y', 'g'].forEach(function (k) { $('.lamp-' + k, svg).setAttribute('fill', LAMP[k][st === k ? 0 : 1]); });
+    $('.tc', svg).textContent = '0:0' + tc.toFixed(2);
+    var w = 150 * s, h = 104 * s, bb = $('.bb-car', svg);
+    bb.setAttribute('x', (320 - w / 2 - 6).toFixed(1)); bb.setAttribute('y', (y - h - 6).toFixed(1));
+    bb.setAttribute('width', (w + 12).toFixed(1)); bb.setAttribute('height', (h + 12).toFixed(1));
+    var ty = y - h - 30;
+    $('.bb-car-tag-bg', svg).setAttribute('y', ty.toFixed(1)); $('.bb-car-tag-tx', svg).setAttribute('y', (ty + 13.5).toFixed(1));
+    ['.bb-car', '.bb-car-tag', '.bb-light', '.bb-light-tag', '.sl-hi'].forEach(function (c) { $(c, svg).setAttribute('opacity', boxes); });
+  }
+
+  /* ---------- build repeated pieces ---------- */
+  var people = $('#people'), persons = [];
+  for (var i = 0; i < 167; i++) {
+    var d = document.createElement('div'); d.className = 'person';
+    d.style.left = (i % 84) * 19 + 'px'; d.style.top = Math.floor(i / 84) * 40 + 'px';
+    people.appendChild(d); persons.push(d);
+  }
+  var STOPS = [
+    { x: 300, w: '2R', h: '시제품', g: '3종 엔진 · 정확도 90%+' },
+    { x: 640, w: '~2027 상반기', h: '인천 시범 검증', g: '처리시간 실측' },
+    { x: 980, w: '2027', h: '혁신제품 지정', g: '공공 조달 진입' },
+    { x: 1320, w: '2028', h: '수도권 확산', g: '10개 서 이상' },
+    { x: 1660, w: '2029', h: '교통안전 플랫폼', g: '지자체 CCTV 연계' }
+  ];
+  var stopsEl = $('#stops'), stopDots = [], stopLabs = [];
+  STOPS.forEach(function (s) {
+    var dot = document.createElement('div'); dot.className = 'stop-dot'; dot.style.left = s.x + 'px';
+    var lab = document.createElement('div'); lab.className = 'stop-lab'; lab.style.left = s.x + 'px';
+    var w = document.createElement('div'); w.className = 'w'; w.textContent = s.w;
+    var h = document.createElement('div'); h.className = 'h'; h.textContent = s.h;
+    var g = document.createElement('div'); g.className = 'gl'; g.textContent = s.g;
+    lab.appendChild(w); lab.appendChild(h); lab.appendChild(g);
+    stopsEl.appendChild(dot); stopsEl.appendChild(lab); stopDots.push(dot); stopLabs.push(lab);
+  });
+  var steps = $$('#steps .step'), rows = $$('.verdict [data-row]');
+  var marks = $$('.tl-mark, .tl-gap');
+  var fmt1 = function (v) { return v.toFixed(1); };
+
+  function brackets(root, t, a, b, box, outA, outB) {
+    var k = eo(P(t, a, b)), o = 1 - P(t, outA, outB);
+    var starts = [[-80, -80], [1940, -80], [-80, 1100], [1940, 1100]];
+    var ends = [[box[0], box[1]], [box[2] - 64, box[1]], [box[0], box[3] - 64], [box[2] - 64, box[3] - 64]];
+    $$('.br', root).forEach(function (el, i) {
+      var x = starts[i][0] + (ends[i][0] - starts[i][0]) * k, y = starts[i][1] + (ends[i][1] - starts[i][1]) * k;
+      var spread = P(t, outA, outB) * 60 * (i % 2 ? 1 : -1), spreadY = P(t, outA, outB) * 40 * (i < 2 ? -1 : 1);
+      A(el, o, x + spread, y + spreadY, 1);
+    });
+  }
+
+  /* ---------- the frame function ---------- */
+  function render(t) {
+    // background
+    A($('#glowA'), 1, 1180 + Math.sin(t * 0.25) * 120, -380 + Math.cos(t * 0.2) * 80, 1);
+    A($('#glowB'), 1, -300 + Math.cos(t * 0.22) * 140, 420 + Math.sin(t * 0.18) * 90, 1);
+    A($('#markSm'), inout(t, 4.6, 5.2, 48.0, 48.4) * (1 - inout(t, 36.8, 37.2, 41.8, 42.2)), 0, 0, 1);
+    $('#prog').style.width = (t / DUR * 100).toFixed(2) + '%';
+
+    // S1 logo 0 – 4.5
+    if (scene('#s1', t, 0, 4.5)) {
+      var s1 = $('#s1');
+      brackets(s1, t, 0.15, 1.2, [600, 300, 1320, 780], 3.9, 4.5);
+      var draw = eo(P(t, 0.6, 1.6));
+      $$('.draw', s1).forEach(function (p) { p.setAttribute('stroke-dashoffset', (1 - draw).toFixed(3)); });
+      var dk = P(t, 1.5, 1.9); var dot = $('.dot', s1);
+      dot.setAttribute('r', (1.7 * back(dk)).toFixed(2)); dot.setAttribute('opacity', dk > 0 ? 1 : 0);
+      var out = P(t, 3.9, 4.5);
+      var ti = eo(P(t, 1.0, 1.8));
+      A($('.title', s1), ti * (1 - out), 0, (1 - ti) * 50, 1 + out * 0.06);
+      var su = eo(P(t, 1.7, 2.4));
+      A($('.sub', s1), su * (1 - out), 0, (1 - su) * 24, 1);
+      A($('svg', s1), 1 - out, 0, 0, 1 + out * 0.1);
+    }
+
+    // S2 numbers 4.5 – 11.6
+    if (scene('#s2', t, 4.5, 11.6)) {
+      var out2 = eio(P(t, 11.0, 11.6));
+      var shrink = eio(P(t, 7.6, 8.3));
+      var a = eo(P(t, 4.6, 5.2));
+      A($('#g347'), a * (1 - out2), 0, (1 - a) * 40 - shrink * 140 - out2 * 30, 1 - shrink * 0.5);
+      $('#n347').textContent = Math.round(347 * eo(P(t, 4.7, 6.0)));
+      var b6 = eo(P(t, 6.3, 6.9));
+      A($('#g6'), b6 * (1 - out2), (1 - b6) * 60 - shrink * 400, -shrink * 140 - out2 * 30, 1 - shrink * 0.5);
+      $('#n6').textContent = Math.round(6 * eo(P(t, 6.4, 7.1)));
+      var r = eo(P(t, 7.9, 8.5));
+      A($('#gR'), r * (1 - out2), 0, (1 - r) * 40 - out2 * 30, 1);
+      $('#n347h').textContent = fmt1(34.7 * eo(P(t, 8.0, 9.0)));
+      A($('#people'), P(t, 8.9, 9.2) * (1 - out2), 0, -out2 * 30, 1);
+      var lit = Math.floor(167 * P(t, 9.0, 10.2));
+      persons.forEach(function (p, i) { p.classList.toggle('on', i < lit); });
+      var c2 = eo(P(t, 9.6, 10.2));
+      A($('#cap2'), c2 * (1 - out2), 0, (1 - c2) * 30 - out2 * 30, 1);
+      A($('#formula'), P(t, 10.2, 10.7) * (1 - out2), 0, -out2 * 30, 1);
+    }
+
+    // S3 growth 11.6 – 17.2
+    if (scene('#s3', t, 11.6, 17.2)) {
+      var out3 = eio(P(t, 16.6, 17.2));
+      var tt = eo(P(t, 11.7, 12.3));
+      A($('#s3t'), tt * (1 - out3), 0, (1 - tt) * 40, 1);
+      $('#s3axes').setAttribute('opacity', P(t, 11.9, 12.5) * (1 - out3));
+      var k = eio(P(t, 12.3, 14.3));
+      $('#s3line').setAttribute('stroke-dashoffset', (1 - k).toFixed(4));
+      $('#s3line').setAttribute('opacity', 1 - out3);
+      $('#s3area').setAttribute('opacity', P(t, 13.6, 14.6) * (1 - out3));
+      [[0, 0], [1, 0.706], [2, 1]].forEach(function (q) {
+        var on = k >= q[1] - 0.001 && t >= 12.3;
+        $('#pt' + q[0]).setAttribute('opacity', (on ? 1 : 0) * (1 - out3));
+      });
+      var cc = eo(P(t, 14.6, 15.2));
+      A($('#s3c'), cc * (1 - out3), (1 - cc) * 40, 0, 1);
+      A($('#s3s'), P(t, 12.4, 13.0) * (1 - out3), 0, 0, 1);
+    }
+
+    // S4 console 17.2 – 31
+    if (scene('#s4', t, 17.2, 31)) {
+      var out4 = eio(P(t, 30.4, 31));
+      var l = eo(P(t, 17.3, 18.0));
+      A($('#s4l'), l * (1 - out4), 0, (1 - l) * 40, 1);
+      A($('#steps'), eo(P(t, 17.7, 18.3)) * (1 - out4), 0, 0, 1);
+      var cIn = eo(P(t, 17.4, 18.2));
+      A($('#console'), cIn * (1 - out4), (1 - cIn) * 90, 0, 1);
+      var tc = 3.4 + 1.2 * P(t, 18.2, 21.8);
+      var boxes = t >= 22.6 ? 1 : 0;
+      applyScene(tc, boxes);
+      $('#tlFill').style.width = ((tc - 3.4) / 1.2 * 100).toFixed(1) + '%';
+      var scanning = t >= 21.8 && t < 22.6, sy = scanning ? P(t, 21.8, 22.6) * 360 : -10;
+      $('.scan', svg).setAttribute('y', sy.toFixed(1)); $('.scan', svg).setAttribute('opacity', scanning ? 1 : 0);
+      $('.scan-glow', svg).setAttribute('y', (sy - 40).toFixed(1)); $('.scan-glow', svg).setAttribute('opacity', scanning ? 1 : 0);
+      var mk = P(t, 23.2, 23.6);
+      marks.forEach(function (m) { m.style.opacity = mk; });
+      rows.forEach(function (rw, i) { var v = eo(P(t, 24.4 + i * 0.5, 24.8 + i * 0.5)); A(rw, 0.1 + 0.9 * v, (1 - v) * -12, 0, 1); });
+      var ap = t >= 27.0;
+      $('#ap').classList.toggle('on', ap);
+      var bk = P(t, 27.0, 27.9);
+      A($('#burst'), bk > 0 && bk < 1 ? 1 - bk : 0, 0, 0, 0.6 + bk * 1.8);
+      A($('#stamp'), P(t, 27.1, 27.5), 0, 0, 1);
+      var secs = Math.round(58 * P(t, 18.2, 27.0));
+      $('#clock').textContent = '00:' + (secs < 10 ? '0' : '') + secs;
+      var act = t >= 27.0 ? 3 : t >= 24.4 ? 2 : t >= 23.2 ? 1 : t >= 18.2 ? 0 : -1;
+      steps.forEach(function (s, i) { s.classList.toggle('on', i === act); s.classList.toggle('done', i < act); });
+    }
+
+    // S5 before/after 31 – 37
+    if (scene('#s5', t, 31, 37)) {
+      var out5 = eio(P(t, 36.4, 37));
+      var a6 = eo(P(t, 31.1, 31.6));
+      A($('#t6'), a6 * (1 - out5), 0, (1 - a6) * 40, 1);
+      A($('#tArrow'), P(t, 31.5, 31.9) * (1 - out5), (1 - eo(P(t, 31.5, 31.9))) * -30, 0, 1);
+      var a1 = P(t, 32.9, 33.5);
+      A($('#t1'), Math.min(1, a1 * 2) * (1 - out5), 0, 0, 0.6 + 0.4 * back(a1));
+      $('#barB').style.width = (1320 * eo(P(t, 31.4, 32.4))).toFixed(1) + 'px';
+      $('#barA').style.width = (236 * eo(P(t, 32.9, 33.4))).toFixed(1) + 'px';
+      A($('#ghost'), P(t, 33.4, 33.9), 0, 0, 1);
+      A($('.bars', $('#s5')), (1 - out5) * P(t, 31.2, 31.5), 0, 0, 1);
+      var st5 = eo(P(t, 34.3, 34.8));
+      A($('#stats'), st5 * (1 - out5), 0, (1 - st5) * 40, 1);
+      $('#n289').textContent = fmt1(28.9 * eo(P(t, 34.4, 35.4)));
+      $('#n139').textContent = Math.round(139 * eo(P(t, 34.6, 35.6)));
+      A($('#s5tag'), P(t, 35.0, 35.4) * (1 - out5), 0, 0, 1);
+    }
+
+    // S6 security 37 – 42.2
+    if (scene('#s6', t, 37, 42.2)) {
+      var win = eio(P(t, 37.0, 37.6)), wout = eio(P(t, 41.6, 42.2));
+      $('#paper').style.clipPath = 'inset(' + ((1 - win) * 100).toFixed(2) + '% 0 ' + (wout * 100).toFixed(2) + '% 0)';
+      var fadeOut = 1 - P(t, 41.3, 41.7);
+      var ti6 = eo(P(t, 37.5, 38.1));
+      A($('#s6t'), ti6 * fadeOut, 0, (1 - ti6) * 40, 1);
+      $$('#s6 .card').forEach(function (c, i) { var v = eo(P(t, 37.9 + i * 0.4, 38.6 + i * 0.4)); A(c, v * fadeOut, 0, (1 - v) * 80, 1); });
+    }
+
+    // S7 roadmap 42.2 – 48.4
+    if (scene('#s7', t, 42.2, 48.4)) {
+      var out7 = eio(P(t, 47.8, 48.4));
+      var t7 = eo(P(t, 42.3, 42.9));
+      A($('#s7t'), t7 * (1 - out7), 0, (1 - t7) * 40, 1);
+      var rw = 1600 * eo(P(t, 42.5, 43.3));
+      $('#road').style.width = rw.toFixed(1) + 'px';
+      $('#road').style.opacity = 1 - out7;
+      var cx = 160 + (1660 - 160) * eio(P(t, 43.4, 47.3));
+      $('#roadDone').style.width = (cx - 160).toFixed(1) + 'px';
+      $('#roadDone').style.opacity = 1 - out7;
+      A($('#car'), P(t, 43.1, 43.4) * (1 - out7), cx - 48, 0, 1);
+      A($('#now'), P(t, 43.0, 43.4) * (1 - out7), 0, 0, 1);
+      STOPS.forEach(function (s, i) {
+        var on = cx >= s.x - 4;
+        stopDots[i].classList.toggle('on', on);
+        stopDots[i].style.opacity = P(t, 42.8, 43.3) * (1 - out7);
+        var lv = on ? 1 : 0.28;
+        A(stopLabs[i], lv * P(t, 42.9, 43.4) * (1 - out7), 0, on ? 0 : 10, 1);
+      });
+    }
+
+    // S8 end 48.4 – 55
+    if (scene('#s8', t, 48.4, 55.01)) {
+      var s8 = $('#s8');
+      brackets(s8, t, 48.5, 49.3, [340, 330, 1580, 790], 99, 100);
+      var v1 = eo(P(t, 48.8, 49.4)), v2 = eo(P(t, 49.2, 49.8)), v3 = eo(P(t, 49.8, 50.4));
+      A($('#l1'), v1, 0, (1 - v1) * 40, 1);
+      A($('#l2'), v2, 0, (1 - v2) * 40, 1);
+      A($('#endRow'), v3, 0, (1 - v3) * 30, 1);
+      A($('#foot'), P(t, 50.4, 51.0), 0, 0, 1);
+    }
+  }
+  window.renderAt = render;
+
+  /* ---------- player ---------- */
+  var viewport = $('#viewport'), stage = $('#stage');
+  function fit() { if (!RENDER) stage.style.setProperty('--k', viewport.clientWidth / 1920); }
+  fit(); window.addEventListener('resize', fit);
+  if (RENDER) { render(0); return; }
+
+  var t = 0, playing = !reduce, last = null, raf = 0;
+  var playBtn = $('#play'), scrub = $('#scrub'), timeEl = $('#time');
+  var ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg>';
+  var ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6z" fill="currentColor"/></svg>';
+  var ICON_AGAIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function mmss(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function ui() {
+    scrub.value = t.toFixed(2);
+    timeEl.textContent = mmss(t) + ' / ' + mmss(DUR);
+    var ended = t >= DUR - 0.01;
+    playBtn.innerHTML = playing ? ICON_PAUSE : (ended ? ICON_AGAIN : ICON_PLAY);
+    playBtn.setAttribute('aria-label', playing ? '일시정지' : (ended ? '다시 재생' : '재생'));
+    chapBtns.forEach(function (b, i) { b.classList.toggle('on', t >= CH[i][1] && (i === CH.length - 1 || t < CH[i + 1][1])); });
+  }
+  function loop(now) {
+    if (last === null) last = now;
+    t = Math.min(DUR, t + (now - last) / 1000); last = now;
+    render(t); ui();
+    if (t >= DUR) { playing = false; raf = 0; ui(); return; }
+    raf = requestAnimationFrame(loop);
+  }
+  function play() { if (t >= DUR - 0.01) t = 0; playing = true; last = null; if (!raf) raf = requestAnimationFrame(loop); ui(); }
+  function pause() { playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; ui(); }
+  playBtn.addEventListener('click', function () { playing ? pause() : play(); });
+  scrub.addEventListener('input', function () { t = +scrub.value; render(t); ui(); });
+  var CH = [['로고', 0], ['문제의 크기', 4.5], ['신고 폭증', 11.6], ['AI 판독', 17.2], ['6분 → 1분대', 31], ['보안', 37], ['로드맵', 42.2], ['마무리', 48.4]];
+  var chapEl = $('#chapters'), chapBtns = CH.map(function (c) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
+    b.addEventListener('click', function () { t = c[1] + 0.01; render(t); ui(); if (!playing) play(); });
+    chapEl.appendChild(b); return b;
+  });
+  if (playing) { render(0); play(); }
+  else { t = 28; render(t); ui(); }
+})();
+</script>

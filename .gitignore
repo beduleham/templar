@@ -6,3 +6,4 @@
 
 # Tooling
 node_modules/
+*.zip

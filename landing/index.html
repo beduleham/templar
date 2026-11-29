@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>패스트패스 FastPass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="교통 공익신고 영상 판독 AI 패스트패스. AI가 먼저 판독하고, 경찰관은 승인만 합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: '관제 센터' — dark console bands, one light trust band, signal colours carry meaning only */
+:root {
+  --night: #070B1A;
+  --panel: #0F1630;
+  --panel-2: #141D3D;
+  --line: rgba(148, 163, 214, .16);
+  --line-strong: rgba(148, 163, 214, .32);
+  --cyan: #22D3EE;
+  --blue: #3B82F6;
+  --red: #FF4D5E;
+  --amber: #FFB020;
+  --green: #22C55E;
+  --text: #E6EAF5;
+  --muted: #8A93B0;
+  --paper: #F5F7FB;
+  --ink: #0B1226;
+  --ink-muted: #4A5573;
+  --paper-line: #D9DFEC;
+
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --num: "Space Grotesk", "IBM Plex Sans KR", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --r: 16px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body {
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 60; background: var(--night);
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+p { margin: 0; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* corner-bracket signature, borrowed from AI bounding boxes */
+.corners {
+  --c: var(--cyan); --s: 14px; --w: 1.5px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--s) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--s) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--s) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--s) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--s) no-repeat;
+}
+
+/* ---------- nav ---------- */
+.nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: rgba(7, 11, 26, .78);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -0.01em; }
+.brand-mark { width: 28px; height: 28px; }
+.brand small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 2px; }
+.nav-links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+.nav-links a { text-decoration: none; color: var(--muted); transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 600 15px/1 var(--body); padding: 13px 20px; border-radius: 999px;
+  text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+  transition: transform .2s ease-out, box-shadow .2s ease-out, background .2s;
+}
+.btn-primary {
+  color: #04111F;
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, .35), 0 10px 30px -8px rgba(34, 211, 238, .55);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(34, 211, 238, .6), 0 14px 36px -8px rgba(34, 211, 238, .75); }
+.btn-ghost { color: var(--text); border-color: var(--line-strong); background: rgba(255, 255, 255, .02); }
+.btn-ghost:hover { border-color: var(--cyan); }
+.btn-sm { padding: 9px 14px; font-size: 14px; }
+.nav .btn { margin-left: 8px; }
+
+/* ---------- section shell ---------- */
+section { position: relative; }
+.band { padding-block: 112px; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 500 12.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan);
+  padding: 8px 12px;
+}
+.eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+.h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.22; font-weight: 700; margin-top: 18px; }
+.lede { color: var(--muted); font-size: 18px; max-width: 640px; margin-top: 16px; }
+.src { font-size: 13px; color: var(--muted); }
+.tag-target {
+  display: inline-block; font: 500 11.5px/1 var(--mono); letter-spacing: .04em;
+  color: var(--amber); border: 1px solid rgba(255, 176, 32, .4); padding: 4px 7px; border-radius: 4px; vertical-align: middle;
+}
+
+/* ---------- hero ---------- */
+.hero { padding-block: 72px 104px; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(700px 420px at 82% 8%, rgba(34, 211, 238, .18), transparent 70%),
+    radial-gradient(640px 480px at 100% 60%, rgba(59, 130, 246, .16), transparent 70%),
+    radial-gradient(520px 360px at 0% 100%, rgba(59, 130, 246, .08), transparent 70%);
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .7;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, #000 20%, transparent 75%);
+}
+.hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 56px; align-items: center; }
+.hero h1 { font-size: clamp(38px, 5.4vw, 68px); line-height: 1.16; font-weight: 700; margin-top: 22px; }
+.hl {
+  background: linear-gradient(100deg, var(--cyan), var(--blue) 70%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero .sub { color: var(--muted); font-size: 19px; margin-top: 22px; max-width: 520px; }
+.hero .sub strong { color: var(--text); font-weight: 600; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.trust-row {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px;
+  font: 500 13px/1.4 var(--mono); color: var(--muted);
+}
+.trust-row span { display: inline-flex; align-items: center; gap: 7px; }
+.trust-row span::before { content: ""; width: 5px; height: 5px; background: var(--green); border-radius: 50%; }
+
+/* console */
+.console {
+  position: relative; border-radius: 18px; padding: 14px;
+  background: linear-gradient(180deg, rgba(20, 29, 61, .92), rgba(12, 18, 40, .92));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 40px 90px -30px rgba(34, 211, 238, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.console-bar { display: flex; align-items: center; gap: 10px; font: 500 12px/1 var(--mono); color: var(--muted); padding: 2px 4px 12px; }
+.console-bar .live { color: var(--cyan); display: inline-flex; gap: 6px; align-items: center; }
+.console-bar .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.console-bar .case { margin-left: auto; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer;
+}
+.icon-btn:hover { color: var(--text); border-color: var(--cyan); }
+.icon-btn svg { width: 12px; height: 12px; }
+.screen { position: relative; border-radius: 10px; overflow: hidden; background: #050816; }
+.screen svg { display: block; width: 100%; height: auto; }
+
+.tl { position: relative; height: 64px; margin: 6px 6px 0; }
+.tl-track { position: absolute; left: 0; right: 0; top: 34px; height: 4px; border-radius: 2px; background: rgba(148, 163, 214, .18); }
+.tl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 2px; background: linear-gradient(90deg, rgba(34, 211, 238, .4), var(--cyan)); }
+.tl-ticks { position: absolute; left: 0; right: 0; top: 42px; height: 6px;
+  background: repeating-linear-gradient(90deg, rgba(148, 163, 214, .35) 0 1px, transparent 1px 10%); }
+.tl-mark { position: absolute; top: 28px; width: 2px; height: 16px; border-radius: 1px; transition: opacity .3s; }
+.tl-mark span { position: absolute; bottom: 22px; font: 500 11px/1 var(--mono); white-space: nowrap; }
+.tl-mark.amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.tl-mark.amber span { right: 4px; color: var(--amber); }
+.tl-mark.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.tl-mark.red span { left: 4px; color: var(--red); }
+.tl-gap { position: absolute; top: 50px; font: 600 11px/1 var(--mono); color: var(--text); transform: translateX(-50%); transition: opacity .3s; }
+.tl-start, .tl-end { position: absolute; top: 50px; font: 400 11px/1 var(--mono); color: var(--muted); }
+.tl-start { left: 0; } .tl-end { right: 0; }
+
+.verdict {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: end;
+  margin-top: 10px; padding: 16px; border-radius: 12px;
+  background: rgba(7, 11, 26, .55); border: 1px solid var(--line);
+}
+.verdict dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; font-size: 14px; }
+.verdict dt { color: var(--muted); font: 500 12px/1.9 var(--mono); }
+.verdict dd { margin: 0; line-height: 1.6; transition: opacity .35s, transform .35s; }
+.verdict dd.off { opacity: .12; transform: translateX(-4px); }
+.verdict .vio { color: var(--red); font-weight: 600; }
+.verdict .ev { color: var(--amber); }
+.actions { display: grid; gap: 8px; justify-items: end; }
+.actions .btns { display: flex; gap: 6px; }
+.mini {
+  font: 600 13px/1 var(--body); padding: 9px 12px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: transparent; color: var(--muted);
+}
+.mini.approve { color: var(--green); border-color: rgba(34, 197, 94, .55); transition: background .3s, color .3s, box-shadow .3s; }
+.mini.approve.on { background: var(--green); color: #032010; box-shadow: 0 0 0 4px rgba(34, 197, 94, .22), 0 0 24px rgba(34, 197, 94, .5); }
+.clock { font: 500 12px/1 var(--mono); color: var(--muted); }
+.clock b { color: var(--text); font-weight: 600; }
+.stamp { font: 600 12px/1 var(--mono); color: var(--green); transition: opacity .3s; }
+.stamp.off { opacity: 0; }
+.demo-note { text-align: right; font: 400 11px/1 var(--mono); color: var(--muted); margin-top: 10px; padding-right: 4px; }
+
+/* ---------- problem numbers ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 56px; }
+.stat {
+  position: relative; padding: 30px 28px 28px; border-radius: var(--r);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line);
+}
+.stat .corners { position: absolute; inset: 10px; pointer-events: none; --c: rgba(34, 211, 238, .5); }
+.stat .big { font-family: var(--num); font-weight: 700; font-size: clamp(50px, 6.4vw, 84px); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stat .big small { font-size: .38em; letter-spacing: 0; margin-left: 4px; color: var(--muted); font-family: var(--body); font-weight: 600; }
+.stat:nth-child(3) .big { color: var(--cyan); text-shadow: 0 0 34px rgba(34, 211, 238, .45); }
+.stat p { color: var(--muted); margin-top: 16px; font-size: 15px; }
+.formula {
+  margin-top: 24px; padding: 16px 20px; border-radius: 12px; border: 1px dashed var(--line-strong);
+  font: 500 14px/1.6 var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between;
+}
+.formula b { color: var(--text); font-weight: 600; }
+
+/* growth */
+.growth { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; margin-top: 52px; align-items: stretch; }
+.chart-card { border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); padding: 22px 22px 14px; min-width: 0; }
+.chart-card h3 { font-size: 16px; font-weight: 600; }
+.chart-card .src { margin-top: 6px; }
+.chart-card svg { width: 100%; height: auto; display: block; margin-top: 10px; overflow: visible; }
+.facts { display: grid; gap: 14px; align-content: start; }
+.fact { padding: 22px 24px; border-radius: var(--r); border: 1px solid var(--line); background: rgba(15, 22, 48, .6); }
+.fact .k { font: 700 34px/1.1 var(--num); letter-spacing: -0.02em; }
+.fact .k.red { color: var(--red); }
+.fact p { color: var(--muted); font-size: 15px; margin-top: 8px; }
+.fact p b { color: var(--text); font-weight: 600; }
+
+/* ---------- how (sticky steps) ---------- */
+.how { background: linear-gradient(180deg, var(--night), #0A1024 30%, var(--night)); }
+.how-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 64px; margin-top: 64px; }
+.steps { display: grid; gap: 0; }
+.step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; padding-block: 24px; border-left: 2px solid var(--line); padding-left: 28px; transition: border-color .3s; }
+.step:first-child { min-height: 46vh; justify-content: flex-start; padding-top: 40px; }
+.step.active { border-left-color: var(--cyan); }
+.step .no { font: 600 13px/1 var(--mono); color: var(--muted); letter-spacing: .06em; transition: color .3s; }
+.step.active .no { color: var(--cyan); }
+.step h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; margin-top: 12px; line-height: 1.3; }
+.step p { color: var(--muted); margin-top: 12px; max-width: 460px; }
+.step .step-screen { display: none; }
+.stage-col { position: relative; }
+.stage { position: sticky; top: calc(64px + 9vh); }
+.stage .frame {
+  border-radius: 18px; border: 1px solid var(--line-strong); padding: 16px;
+  background: linear-gradient(180deg, rgba(20, 29, 61, .9), rgba(12, 18, 40, .9));
+  box-shadow: 0 40px 90px -40px rgba(59, 130, 246, .45);
+}
+.stage .frame-bar { display: flex; gap: 8px; align-items: center; font: 500 12px/1 var(--mono); color: var(--muted); padding: 2px 2px 14px; }
+.stage .frame-bar .dots { display: flex; gap: 5px; }
+.stage .frame-bar .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.stage .frame-bar .pill { margin-left: auto; color: var(--cyan); }
+.stage-body { min-height: 360px; animation: swap .45s ease-out; }
+@keyframes swap { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* product screen pieces */
+.ui-card { border-radius: 12px; background: rgba(7, 11, 26, .6); border: 1px solid var(--line); padding: 16px; }
+.ui-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ui-row:last-child { border-bottom: 0; }
+.ui-row .k { color: var(--muted); font: 500 12.5px/1.4 var(--mono); }
+.ui-chip { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--body); padding: 7px 10px; border-radius: 999px; border: 1px solid; }
+.ui-chip.red { color: var(--red); border-color: rgba(255, 77, 94, .5); background: rgba(255, 77, 94, .08); }
+.ui-chip.amber { color: var(--amber); border-color: rgba(255, 176, 32, .5); background: rgba(255, 176, 32, .08); }
+.ui-chip.green { color: var(--green); border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .08); }
+.ui-chip.cyan { color: var(--cyan); border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .08); }
+.seg { position: relative; height: 34px; border-radius: 8px; background: rgba(148, 163, 214, .1); margin-top: 12px; overflow: hidden; }
+.seg .hit { position: absolute; top: 0; bottom: 0; left: 63%; width: 22%; background: rgba(255, 77, 94, .28); border-left: 2px solid var(--red); border-right: 2px solid var(--red); }
+.seg .wave { position: absolute; inset: 8px 8px; background: repeating-linear-gradient(90deg, rgba(148, 163, 214, .35) 0 2px, transparent 2px 6px); -webkit-mask-image: linear-gradient(90deg, #000, #000); }
+.seg-labels { display: flex; justify-content: space-between; font: 400 11.5px/1 var(--mono); color: var(--muted); margin-top: 8px; }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.thumb { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #050816; }
+.thumb svg { display: block; width: 100%; height: auto; }
+.thumb figcaption { padding: 10px 12px; font: 500 12px/1.4 var(--mono); }
+.doc { border-radius: 12px; background: var(--paper); color: var(--ink); padding: 22px 22px 18px; position: relative; }
+.doc h4 { margin: 0 0 12px; font-size: 16px; }
+.doc .ui-row { border-color: var(--paper-line); color: var(--ink); }
+.doc .ui-row .k { color: var(--ink-muted); }
+.doc .auto { color: #0E7490; font-weight: 600; }
+.doc .watermark { position: absolute; right: 16px; top: 18px; font: 600 11px/1 var(--mono); color: #0E7490; border: 1px solid #0E7490; padding: 5px 7px; border-radius: 4px; }
+.decide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.decide .mini { padding: 14px 8px; font-size: 15px; text-align: center; }
+.loop-note { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.loop-note svg { flex: none; width: 18px; height: 18px; color: var(--cyan); }
+
+/* ---------- compare ---------- */
+.compare { position: relative; margin-top: 52px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line-strong); user-select: none; }
+.cmp-layer { padding: 40px 40px 36px; min-height: 340px; display: grid; align-content: space-between; gap: 28px; }
+.cmp-before { background: linear-gradient(135deg, #10172F, #0B1126); }
+.cmp-after { position: absolute; inset: 0; background: linear-gradient(135deg, #0A2235, #0C1B3F); clip-path: inset(0 0 0 var(--cut, 50%)); }
+.cmp-head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.cmp-after .cmp-head { align-items: flex-end; text-align: right; }
+.cmp-after .cmp-tasks { justify-content: flex-end; }
+.cmp-ghost { position: absolute; left: 0; right: 0; top: 0; height: 18px; border-radius: 9px; border: 1.5px dashed rgba(148, 163, 214, .45); }
+.cmp-ghost span { position: absolute; right: 12px; top: 26px; font: 500 12px/1 var(--mono); color: var(--muted); }
+.cmp-after .cmp-bar { position: relative; }
+.cmp-after .cmp-axis { visibility: hidden; }
+.cmp-label { font: 600 13px/1 var(--mono); letter-spacing: .06em; color: var(--muted); }
+.cmp-after .cmp-label { color: var(--cyan); }
+.cmp-big { font: 700 clamp(56px, 9vw, 120px)/1 var(--num); letter-spacing: -0.04em; }
+.cmp-after .cmp-big { color: var(--cyan); text-shadow: 0 0 40px rgba(34, 211, 238, .45); }
+.cmp-scale { position: relative; }
+.cmp-bar { height: 18px; border-radius: 9px; }
+.cmp-before .cmp-bar { width: 100%; background: repeating-linear-gradient(90deg, rgba(148, 163, 214, .5) 0 14px, rgba(148, 163, 214, .25) 14px 18px); }
+.cmp-after .cmp-bar { width: calc(100% / 6); min-width: 64px; background: linear-gradient(90deg, var(--cyan), var(--blue)); box-shadow: 0 0 20px rgba(34, 211, 238, .5); }
+.cmp-axis { display: flex; justify-content: space-between; font: 400 12px/1 var(--mono); color: var(--muted); margin-top: 10px; }
+.cmp-tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+.cmp-tasks span { font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); }
+.cmp-after .cmp-tasks span { border-color: rgba(34, 211, 238, .45); color: var(--text); }
+.cmp-handle { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); pointer-events: none; transform: translateX(-1px); }
+.cmp-handle::after {
+  content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font: 600 11px/1 var(--mono); letter-spacing: 2px; color: #04111F; background: var(--cyan);
+  padding: 12px 10px; border-radius: 999px; box-shadow: 0 0 0 6px rgba(34, 211, 238, .2);
+}
+.cmp-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.cmp-range:focus-visible + .cmp-handle::after { box-shadow: 0 0 0 4px var(--night), 0 0 0 6px var(--cyan); }
+.cmp-foot { margin-top: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- evidence ---------- */
+.ev-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; margin-top: 52px; align-items: start; }
+.ev-view { border-radius: 18px; border: 1px solid var(--line-strong); padding: 14px; background: var(--panel); }
+.ev-view .screen { border-radius: 10px; }
+.ev-scrub { margin-top: 14px; }
+.ev-scrub input[type=range] { width: 100%; accent-color: var(--cyan); }
+.frames { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.frames button {
+  position: relative; padding: 10px 0 8px; border-radius: 6px; border: 1px solid var(--line);
+  background: rgba(7, 11, 26, .5); color: var(--muted); font: 500 10.5px/1 var(--mono); cursor: pointer;
+}
+.frames button::before { content: ""; display: block; width: 6px; height: 6px; border-radius: 50%; margin: 0 auto 7px; background: var(--amber); }
+.frames button.red::before { background: var(--red); }
+.frames button.key { border-color: rgba(255, 176, 32, .6); }
+.frames button.key.red { border-color: rgba(255, 77, 94, .7); }
+.frames button[aria-pressed="true"] { background: rgba(34, 211, 238, .14); border-color: var(--cyan); color: var(--text); }
+.readout { display: grid; gap: 12px; }
+.ro { padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); background: rgba(15, 22, 48, .6); }
+.ro .k { font: 500 12px/1 var(--mono); color: var(--muted); letter-spacing: .04em; }
+.ro .v { font: 700 28px/1.2 var(--num); margin-top: 8px; letter-spacing: -0.01em; }
+.ro .v.red { color: var(--red); } .ro .v.amber { color: var(--amber); } .ro .v.green { color: var(--green); } .ro .v.cyan { color: var(--cyan); }
+.ro.save { border-color: rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .07); transition: opacity .3s; }
+.ro.save.dim { opacity: .35; }
+
+/* ---------- calculator ---------- */
+.calc { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; margin-top: 52px; }
+.calc-in, .calc-out { border-radius: 18px; border: 1px solid var(--line); background: var(--panel); padding: 28px; }
+.calc-out { background: linear-gradient(160deg, rgba(34, 211, 238, .12), rgba(59, 130, 246, .08) 50%, var(--panel)); border-color: rgba(34, 211, 238, .35); }
+.field { display: grid; gap: 8px; margin-bottom: 20px; }
+.field label { font-size: 14px; font-weight: 600; }
+.field .hint { font-size: 13px; color: var(--muted); }
+.input {
+  width: 100%; font: 500 20px/1 var(--num); color: var(--text); background: rgba(7, 11, 26, .7);
+  border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px 14px; font-variant-numeric: tabular-nums;
+}
+.input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, .2); }
+.range-row { display: flex; align-items: center; gap: 14px; }
+.range-row input { flex: 1; accent-color: var(--cyan); }
+.range-row output { font: 700 20px/1 var(--num); min-width: 48px; text-align: right; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset { font: 500 13px/1 var(--body); padding: 10px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer; }
+.preset:hover { color: var(--text); border-color: var(--cyan); }
+.out-main .k { font: 500 13px/1 var(--mono); color: var(--cyan); letter-spacing: .04em; }
+.out-main .v { font: 700 clamp(54px, 7vw, 92px)/1 var(--num); letter-spacing: -0.03em; margin-top: 12px; text-shadow: 0 0 40px rgba(34, 211, 238, .35); }
+.out-main .v small { font: 600 .32em var(--body); color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.out-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 28px; }
+.out-sub div { padding: 16px 18px; border-radius: 12px; background: rgba(7, 11, 26, .5); border: 1px solid var(--line); }
+.out-sub .k { font: 500 12px/1.3 var(--mono); color: var(--muted); }
+.out-sub .v { font: 700 30px/1.1 var(--num); margin-top: 8px; }
+.out-sub .v small { font: 600 14px var(--body); color: var(--muted); margin-left: 4px; }
+.calc-note { font-size: 13px; color: var(--muted); margin-top: 18px; }
+
+/* ---------- security (light band) ---------- */
+.paper { background: var(--paper); color: var(--ink); }
+.paper .eyebrow { color: #0E7490; }
+.paper .lede, .paper .src { color: var(--ink-muted); }
+.sec-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 52px; }
+.sec-card { position: relative; padding: 28px 24px; border-radius: var(--r); background: #fff; border: 1px solid var(--paper-line); transition: border-color .25s, transform .25s; }
+.sec-card:hover { border-color: #0E7490; transform: translateY(-2px); }
+.sec-card .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #E6F4F7; color: #0E7490; }
+.sec-card .ic svg { width: 22px; height: 22px; }
+.sec-card h3 { font-size: 19px; margin-top: 18px; }
+.sec-card p { font-size: 15px; color: var(--ink-muted); margin-top: 10px; }
+.flow { margin-top: 48px; border-radius: var(--r); border: 1px solid var(--paper-line); background: #fff; padding: 28px; }
+.flow h3 { font-size: 17px; }
+.flow-row { display: grid; grid-template-columns: 1fr auto 1.15fr auto 1.25fr auto 1fr; align-items: stretch; gap: 10px; margin-top: 20px; }
+.flow-node { border-radius: 12px; border: 1px solid var(--paper-line); padding: 14px 16px; font-size: 14px; }
+.flow-node b { display: block; font-size: 15px; margin-bottom: 4px; }
+.flow-node span { color: var(--ink-muted); }
+.flow-node.public { background: #F1F3F8; }
+.flow-node.ours { border: 2px solid #0E7490; background: #E6F4F7; }
+.flow-node.ours b { color: #0E7490; }
+.flow-arrow { align-self: center; color: var(--ink-muted); font-family: var(--mono); }
+
+/* ---------- world ---------- */
+.world { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 52px; }
+.loc { position: relative; padding: 26px 22px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.loc::before {
+  content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background-image: radial-gradient(rgba(148, 163, 214, .25) 1px, transparent 1.2px); background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%);
+}
+.loc > * { position: relative; }
+.loc .code { display: flex; align-items: center; gap: 10px; font: 700 28px/1 var(--num); letter-spacing: .02em; }
+.pin { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); }
+.pin::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--cyan); animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+.loc .coord { font: 400 11.5px/1 var(--mono); color: var(--muted); margin-top: 10px; }
+.loc h3 { font-size: 18px; margin-top: 20px; }
+.loc p { font-size: 14.5px; color: var(--muted); margin-top: 8px; }
+.loc .lesson { margin-top: 16px; font-size: 13.5px; color: var(--text); padding-top: 14px; border-top: 1px solid var(--line); }
+.loc.home { border-color: rgba(34, 211, 238, .5); background: linear-gradient(180deg, rgba(34, 211, 238, .1), var(--panel)); }
+.loc.home .pin { background: var(--green); }
+.loc.home .pin::after { border-color: var(--green); }
+
+/* ---------- roadmap ---------- */
+.road { position: relative; margin-top: 64px; --p: .04; }
+.road-line { position: absolute; left: 0; right: 0; top: 23px; height: 10px; border-radius: 5px; background: #1A2244; overflow: hidden; }
+.road-line::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: repeating-linear-gradient(90deg, rgba(230, 234, 245, .55) 0 16px, transparent 16px 30px); }
+.road-done { position: absolute; left: 0; top: 23px; height: 10px; border-radius: 5px; width: calc(var(--p) * 100%); background: linear-gradient(90deg, rgba(34, 211, 238, .25), var(--cyan)); box-shadow: 0 0 16px rgba(34, 211, 238, .55); }
+.car {
+  position: absolute; top: 12px; left: calc(var(--p) * 100%); transform: translateX(-50%);
+  width: 52px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--cyan); color: #04111F; box-shadow: 0 0 0 5px rgba(34, 211, 238, .2), 0 0 26px rgba(34, 211, 238, .7);
+}
+.car svg { width: 30px; height: 18px; }
+.stops { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; padding-top: 72px; }
+.stop { position: relative; }
+.stop::before { content: ""; position: absolute; top: -48px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--night); border: 2px solid var(--line-strong); }
+.stop.done::before { background: var(--cyan); border-color: var(--cyan); }
+.stop .when { font: 600 12.5px/1 var(--mono); color: var(--cyan); }
+.stop h3 { font-size: 18px; margin-top: 10px; }
+.stop p { font-size: 14px; color: var(--muted); margin-top: 8px; }
+.stop .goal { display: inline-block; margin-top: 10px; font: 500 12px/1.4 var(--mono); color: var(--text); border: 1px solid var(--line-strong); padding: 6px 8px; border-radius: 6px; }
+
+/* ---------- founder ---------- */
+.founder { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 52px; padding: 40px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--panel-2), var(--panel)); }
+.portrait { position: relative; width: 220px; aspect-ratio: 4 / 5; max-width: 100%; border-radius: 16px; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, #1D2A57, #0B1126 70%); border: 1px solid var(--line-strong); }
+.portrait .mono-k { font: 700 88px/1 var(--body); color: rgba(230, 234, 245, .85); }
+.portrait .corners { position: absolute; inset: -8px; --c: var(--cyan); --s: 22px; --w: 2px; pointer-events: none; }
+.portrait small { position: absolute; bottom: 12px; font: 400 11px/1 var(--mono); color: var(--muted); }
+.founder blockquote { margin: 0; font-size: clamp(20px, 2.3vw, 26px); line-height: 1.6; font-weight: 500; }
+.founder blockquote em { font-style: normal; color: var(--cyan); }
+.founder .who { margin-top: 22px; font-weight: 700; font-size: 18px; }
+.cv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.cv span { font-size: 14px; padding: 7px 12px; border-radius: 999px; background: rgba(7, 11, 26, .55); border: 1px solid var(--line); color: var(--muted); }
+
+/* ---------- CTA ---------- */
+.cta { overflow: hidden; }
+.cta::before {
+  content: ""; position: absolute; inset: -30%; pointer-events: none; opacity: .9;
+  background:
+    radial-gradient(40% 50% at 20% 30%, rgba(34, 211, 238, .22), transparent 70%),
+    radial-gradient(40% 50% at 80% 70%, rgba(59, 130, 246, .25), transparent 70%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate3d(6%, -4%, 0) rotate(8deg); } }
+.cta .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.cta .h2 { font-size: clamp(32px, 4.6vw, 52px); }
+.cta-points { display: grid; gap: 10px; margin-top: 28px; }
+.cta-points div { display: flex; gap: 12px; align-items: baseline; color: var(--muted); }
+.cta-points b { font: 600 12px/1 var(--mono); color: var(--cyan); min-width: 22px; }
+form.inq { border-radius: 20px; padding: 30px; background: rgba(15, 22, 48, .82); border: 1px solid var(--line-strong); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.inq .field { margin-bottom: 16px; }
+.inq .input { font: 400 16px/1.4 var(--body); padding: 13px 14px; }
+.inq textarea.input { min-height: 96px; resize: vertical; }
+.req { color: var(--cyan); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); margin: 4px 0 20px; }
+.check input { margin-top: 5px; accent-color: var(--cyan); width: 16px; height: 16px; }
+.err { color: var(--red); font-size: 13px; min-height: 18px; }
+.inq .btn { width: 100%; padding: 16px; font-size: 16px; }
+.done { text-align: center; padding: 28px 8px; }
+.done .ok { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: rgba(34, 197, 94, .15); color: var(--green); box-shadow: 0 0 0 8px rgba(34, 197, 94, .08); }
+.done h3 { margin-top: 20px; font-size: 22px; }
+.done p { color: var(--muted); margin-top: 10px; font-size: 15px; }
+
+/* ---------- footer ---------- */
+footer { border-top: 1px solid var(--line); padding-block: 48px 64px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 40px; }
+footer h4 { margin: 0 0 12px; font: 600 12.5px/1 var(--mono); letter-spacing: .06em; color: var(--text); }
+footer ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+footer .note { display: grid; gap: 8px; font-size: 13px; margin-top: 18px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1024px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .how-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .stage-col { display: none; }
+  .steps { grid-auto-flow: column; grid-auto-columns: minmax(84%, 1fr); overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding-bottom: 12px; margin-inline: -4px; padding-inline: 4px; }
+  .step, .step:first-child { min-height: 0; scroll-snap-align: start; border-left: 0; padding: 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); justify-content: flex-start; }
+  .step .step-screen { display: block; margin-top: 18px; }
+  .step.active { border-color: var(--line); }
+  .step .no { color: var(--cyan); }
+  .ev-grid, .calc, .cta .wrap, footer .wrap { grid-template-columns: minmax(0, 1fr); }
+  .sec-cards, .world { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-row { grid-template-columns: minmax(0, 1fr); }
+  .flow-arrow { transform: rotate(90deg); justify-self: center; }
+  .growth { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .nav-links { display: none; }
+  .nav .btn { margin-left: auto; }
+  .brand small { display: none; }
+  .band { padding-block: 80px; }
+  .hero { padding-block: 44px 72px; }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .verdict { grid-template-columns: minmax(0, 1fr); }
+  .actions { justify-items: stretch; }
+  .actions .btns { justify-content: stretch; }
+  .actions .btns .mini { flex: 1; }
+  .sec-cards, .world { grid-template-columns: minmax(0, 1fr); }
+  .cmp-layer { padding: 28px 22px; min-height: 300px; }
+  .founder { grid-template-columns: minmax(0, 1fr); padding: 26px; gap: 28px; }
+  .portrait { width: 160px; }
+  .portrait .mono-k { font-size: 64px; }
+  .f2 { grid-template-columns: minmax(0, 1fr); }
+  .out-sub { grid-template-columns: minmax(0, 1fr); }
+  .frames button { font-size: 0; padding: 10px 0 6px; }
+  .frames button::before { margin-bottom: 0; }
+  .road { padding-left: 34px; }
+  .road-line { left: 6px; right: auto; top: 0; bottom: 0; width: 10px; height: auto; }
+  .road-line::after { left: 4px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: repeating-linear-gradient(180deg, rgba(230, 234, 245, .55) 0 16px, transparent 16px 30px); }
+  .road-done { left: 6px; top: 0; width: 10px; height: calc(var(--p) * 100%); }
+  .car { left: 11px; top: calc(var(--p) * 100%); transform: translate(-50%, -50%) rotate(90deg); width: 40px; height: 26px; }
+  .stops { grid-template-columns: minmax(0, 1fr); padding-top: 0; gap: 34px; }
+  .stop::before { top: 4px; left: -35px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<nav class="nav" aria-label="주요 메뉴">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="패스트패스 처음으로">
+      <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/>
+        <path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="14" cy="21" r="1.6" fill="#22C55E"/>
+      </svg>
+      FastPass <small>패스트패스</small>
+    </a>
+    <div class="nav-links">
+      <a href="#problem">문제</a>
+      <a href="#how">작동 방식</a>
+      <a href="#security">보안</a>
+      <a href="#roadmap">로드맵</a>
+    </div>
+    <a class="btn btn-primary btn-sm" href="#contact">시범 도입 문의</a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- 01 HERO -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow corners"><span class="dot"></span>교통 공익신고 영상 판독 AI</span>
+      <h1 id="hero-title">AI가 먼저 보고,<br>경찰관은 <span class="hl">승인만</span> 한다</h1>
+      <p class="sub">건당 <strong>6분</strong>의 재생·판독·문서 작성을 <strong>1분대 승인</strong>으로. 담당자가 달라도 같은 기준으로 판독합니다.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#contact">시범 도입 문의
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="#how">작동 방식 보기</a>
+      </div>
+      <div class="trust-row">
+        <span>내부망 설치형</span><span>담당자 최종 승인</span><span>인천 시범 검증 준비 중</span>
+      </div>
+    </div>
+
+    <div class="console" role="group" aria-label="판독 콘솔 연출 화면">
+      <div class="console-bar">
+        <span class="live">AI 판독 중</span>
+        <span class="case">신고 #2026-114832 · 예시</span>
+        <button class="icon-btn" id="heroToggle" type="button" aria-label="연출 일시정지" aria-pressed="false">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="screen">
+        <svg id="scene" viewBox="0 0 640 360" role="img" aria-label="블랙박스 영상: 앞차가 적색 신호에 정지선을 넘는 장면과 AI 표시">
+          <defs>
+            <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0A1230"/><stop offset="1" stop-color="#1B2650"/>
+            </linearGradient>
+            <linearGradient id="g-road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#232C4E"/><stop offset="1" stop-color="#121931"/>
+            </linearGradient>
+            <linearGradient id="g-scan" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity="0"/><stop offset="1" stop-color="#22D3EE" stop-opacity=".35"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="360" fill="url(#g-sky)"/>
+          <g fill="#121A3A">
+            <rect x="0" y="92" width="58" height="60"/><rect x="62" y="70" width="44" height="82"/><rect x="110" y="104" width="60" height="48"/>
+            <rect x="176" y="84" width="38" height="68"/><rect x="420" y="88" width="46" height="64"/><rect x="470" y="62" width="52" height="90"/>
+            <rect x="528" y="100" width="40" height="52"/><rect x="572" y="78" width="68" height="74"/>
+          </g>
+          <g fill="#2B3767" opacity=".8">
+            <rect x="70" y="80" width="6" height="5"/><rect x="84" y="94" width="6" height="5"/><rect x="480" y="72" width="6" height="5"/><rect x="494" y="88" width="6" height="5"/><rect x="584" y="90" width="6" height="5"/>
+          </g>
+          <polygon points="-40,360 680,360 340,150 300,150" fill="url(#g-road)"/>
+          <polygon points="0,236 640,236 640,206 0,206" fill="#1C2446" opacity=".7"/>
+          <g stroke="#C9D1E6" stroke-width="2" stroke-dasharray="18 16" opacity=".55">
+            <line x1="213" y1="360" x2="313" y2="150"/><line x1="427" y1="360" x2="327" y2="150"/>
+          </g>
+          <g fill="#C9D1E6" opacity=".5">
+            <rect x="162" y="238" width="12" height="10"/><rect x="186" y="238" width="12" height="10"/><rect x="210" y="238" width="12" height="10"/><rect x="234" y="238" width="12" height="10"/><rect x="258" y="238" width="12" height="10"/><rect x="282" y="238" width="12" height="10"/><rect x="306" y="238" width="12" height="10"/><rect x="330" y="238" width="12" height="10"/><rect x="354" y="238" width="12" height="10"/><rect x="378" y="238" width="12" height="10"/><rect x="402" y="238" width="12" height="10"/><rect x="426" y="238" width="12" height="10"/><rect x="450" y="238" width="12" height="10"/><rect x="474" y="238" width="12" height="10"/>
+          </g>
+          <line x1="130" y1="255" x2="510" y2="255" stroke="#E6EAF5" stroke-width="4"/>
+          <line class="sl-hi" x1="130" y1="255" x2="510" y2="255" stroke="#22D3EE" stroke-width="6" opacity="1"/>
+          <!-- signal -->
+          <line x1="520" y1="58" x2="520" y2="236" stroke="#3A4673" stroke-width="5"/>
+          <line x1="452" y1="60" x2="520" y2="60" stroke="#3A4673" stroke-width="4"/>
+          <rect x="380" y="49" width="72" height="24" rx="5" fill="#0A0E1C" stroke="#3A4673"/>
+          <circle class="lamp-r" cx="395" cy="61" r="7" fill="#FF4D5E"/>
+          <circle class="lamp-y" cx="416" cy="61" r="7" fill="#3A2A12"/>
+          <circle class="lamp-g" cx="437" cy="61" r="7" fill="#0F3320"/>
+          <!-- car ahead -->
+          <g class="car-ahead" transform="translate(320 230.6) scale(.3646)">
+            <rect x="-54" y="-104" width="108" height="36" rx="12" fill="#AAB4CC"/>
+            <rect x="-45" y="-98" width="90" height="24" rx="6" fill="#18213F"/>
+            <rect x="-70" y="-78" width="140" height="62" rx="12" fill="#D3D9E8"/>
+            <rect x="-66" y="-66" width="24" height="10" rx="3" fill="#FF4D5E"/>
+            <rect x="42" y="-66" width="24" height="10" rx="3" fill="#FF4D5E"/>
+            <rect x="-24" y="-46" width="48" height="15" rx="2" fill="#F4F6FB" stroke="#6B7593"/>
+            <text x="0" y="-34.5" font-size="10" text-anchor="middle" fill="#0B1226" font-family="IBM Plex Sans KR, sans-serif" font-weight="700">12가 3456</text>
+            <rect x="-72" y="-22" width="144" height="10" rx="4" fill="#9AA4BD"/>
+            <rect x="-64" y="-14" width="24" height="14" rx="3" fill="#05070F"/>
+            <rect x="40" y="-14" width="24" height="14" rx="3" fill="#05070F"/>
+          </g>
+          <!-- AI overlays -->
+          <rect class="scan-glow" x="0" y="-40" width="640" height="40" fill="url(#g-scan)" opacity="0"/>
+          <rect class="scan" x="0" y="0" width="640" height="2" fill="#22D3EE" opacity="0"/>
+          <rect class="bb-car" x="286.7" y="186.7" width="66.7" height="49.9" fill="none" stroke="#FF4D5E" stroke-width="2.5"/>
+          <g class="bb-car-tag">
+            <rect class="bb-car-tag-bg" x="254" y="162" width="132" height="19" rx="3" fill="#FF4D5E"/>
+            <text class="bb-car-tag-tx" x="320" y="175.5" font-size="11.5" text-anchor="middle" fill="#14040A" font-family="IBM Plex Sans KR, sans-serif" font-weight="700">차량 #1 · 신호위반 의심</text>
+          </g>
+          <rect class="bb-light" x="372" y="42" width="88" height="38" fill="none" stroke="#FFB020" stroke-width="2.5"/>
+          <g class="bb-light-tag">
+            <rect x="372" y="84" width="104" height="19" rx="3" fill="#FFB020"/>
+            <text x="424" y="97.5" font-size="11" text-anchor="middle" fill="#1A1003" font-family="JetBrains Mono, monospace" font-weight="600">적색 점등 04.12</text>
+          </g>
+          <path d="M0 360 Q320 322 640 360 Z" fill="#04060D"/>
+          <!-- HUD -->
+          <g class="hud">
+            <g fill="none" stroke="#E6EAF5" stroke-width="2" opacity=".6">
+              <path d="M16 36V16h20M604 16h20v20M624 324v20h-20M36 344H16v-20"/>
+            </g>
+            <circle cx="40" cy="38" r="5" fill="#FF4D5E"/>
+            <text x="52" y="42.5" font-size="13" fill="#E6EAF5" font-family="JetBrains Mono, monospace" font-weight="600">REC · CAM-F</text>
+            <text class="tc" x="600" y="42.5" font-size="13" text-anchor="end" fill="#E6EAF5" font-family="JetBrains Mono, monospace" font-weight="600">0:04.60</text>
+            <text x="40" y="330" font-size="11" fill="#8A93B0" font-family="JetBrains Mono, monospace">2026.11.12 08:41 · 예시 영상</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="tl" aria-hidden="true">
+        <div class="tl-track"><div class="tl-fill"></div></div>
+        <div class="tl-ticks"></div>
+        <div class="tl-mark amber" style="left:60%"><span>적색 점등 04.12</span></div>
+        <div class="tl-mark red" style="left:76.67%"><span>정지선 통과 04.32</span></div>
+        <div class="tl-gap" style="left:68.3%">Δ 0.20초</div>
+        <span class="tl-start">03.40</span><span class="tl-end">04.60</span>
+      </div>
+
+      <div class="verdict">
+        <dl>
+          <dt>위반 유형</dt><dd data-row><span class="vio">신호위반</span> · 도로교통법 제5조</dd>
+          <dt>판단 근거</dt><dd data-row>적색 점등 후 <span class="ev">0.20초</span>에 정지선 통과</dd>
+          <dt>근거 화면</dt><dd data-row>프레임 2장 저장</dd>
+          <dt>문서 초안</dt><dd data-row>위반 일시·장소·항목 작성 완료</dd>
+        </dl>
+        <div class="actions">
+          <span class="stamp">✓ 담당자 승인 완료</span>
+          <div class="btns"><span class="mini">반려</span><span class="mini">수정</span><span class="mini approve on">승인</span></div>
+          <span class="clock">처리 시간 <b class="mono" id="clock">00:58</b> <span class="tag-target">목표</span></span>
+        </div>
+      </div>
+      <p class="demo-note">연출 화면 · 예시 데이터</p>
+    </div>
+  </div>
+</section>
+
+<!-- 02-03 PROBLEM -->
+<section class="band" id="problem" aria-labelledby="p-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>문제</span>
+    <h2 class="h2" id="p-title">해마다 경찰 34.7만 시간이<br>신고 영상 재생에 쓰입니다</h2>
+    <p class="lede">전담 경찰관 약 167명이 1년 내내 영상만 보는 시간과 같습니다. 시민이 보낸 영상은 지금도 담당자가 한 건씩 재생해 판독합니다.</p>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="corners" aria-hidden="true"></span>
+        <div class="big"><span data-count="347" data-dec="0">347</span><small>만 건</small></div>
+        <p>2025년 한 해 교통법규 위반 공익신고</p>
+      </div>
+      <div class="stat">
+        <span class="corners" aria-hidden="true"></span>
+        <div class="big"><span data-count="6" data-dec="0">6</span><small>분</small></div>
+        <p>건당 영상 재생·판독 시간 (대표자 재직 시 관찰)</p>
+      </div>
+      <div class="stat">
+        <span class="corners" aria-hidden="true"></span>
+        <div class="big"><span data-count="167" data-dec="0">167</span><small>명분</small></div>
+        <p>연 34.7만 시간 ÷ 1인 연 근무 2,080시간</p>
+      </div>
+    </div>
+    <div class="formula"><span>3,470,000건 × 6분 ÷ 60 = <b>347,000시간</b></span><span>347,000시간 ÷ 2,080시간 = <b>약 167명</b></span></div>
+
+    <div class="growth">
+      <figure class="chart-card" style="margin:0">
+        <h3>교통법규 위반 공익신고 건수</h3>
+        <p class="src">세 시점 비교 · 서울신문 2017.11., 문화일보 2022, 한국경제 2026.3.</p>
+        <svg viewBox="0 0 560 300" role="img" aria-label="공익신고 건수: 2012년 16.7만 건, 2021년 290.7만 건, 2025년 347만 건">
+          <defs>
+            <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22D3EE" stop-opacity=".32"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#8A93B0">
+            <line x1="56" x2="530" y1="250" y2="250" stroke="rgba(148,163,214,.35)"/>
+            <line x1="56" x2="530" y1="195" y2="195" stroke="rgba(148,163,214,.12)"/>
+            <line x1="56" x2="530" y1="140" y2="140" stroke="rgba(148,163,214,.12)"/>
+            <line x1="56" x2="530" y1="85" y2="85" stroke="rgba(148,163,214,.12)"/>
+            <line x1="56" x2="530" y1="30" y2="30" stroke="rgba(148,163,214,.12)"/>
+            <text x="46" y="254" text-anchor="end">0</text>
+            <text x="46" y="199" text-anchor="end">100만</text>
+            <text x="46" y="144" text-anchor="end">200만</text>
+            <text x="46" y="89" text-anchor="end">300만</text>
+            <text x="46" y="34" text-anchor="end">400만</text>
+            <text x="56" y="272" text-anchor="middle">2012</text>
+            <text x="384.2" y="272" text-anchor="middle">2021</text>
+            <text x="530" y="272" text-anchor="middle">2025</text>
+          </g>
+          <path d="M56 240.8 L384.2 90.1 L530 59.2 L530 250 L56 250 Z" fill="url(#g-area)"/>
+          <path class="draw" d="M56 240.8 L384.2 90.1 L530 59.2" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <g font-family="Space Grotesk, sans-serif" font-weight="700">
+            <circle cx="56" cy="240.8" r="5" fill="#070B1A" stroke="#22D3EE" stroke-width="2.5"/>
+            <circle cx="384.2" cy="90.1" r="5" fill="#070B1A" stroke="#22D3EE" stroke-width="2.5"/>
+            <circle cx="530" cy="59.2" r="7" fill="#22D3EE"/>
+            <text x="64" y="228" font-size="14" fill="#E6EAF5">16.7만</text>
+            <text x="376" y="76" font-size="14" fill="#E6EAF5" text-anchor="end">290.7만</text>
+            <text x="530" y="44" font-size="18" fill="#22D3EE" text-anchor="end">347만</text>
+          </g>
+        </svg>
+      </figure>
+      <div class="facts">
+        <div class="fact">
+          <div class="k num">20배</div>
+          <p>13년 사이 신고는 <b>약 20배</b> 늘었습니다. 시민 제보 영상 판독은 2026년 지금도 담당자의 수작업입니다.</p>
+        </div>
+        <div class="fact">
+          <div class="k num">약 5,200건</div>
+          <p>판독 담당자 1인이 한 해에 보는 신고 영상 (347만 건 ÷ 663명)</p>
+        </div>
+        <div class="fact">
+          <div class="k num red">15.3% vs 80%</div>
+          <p>담당자에 따라 달라진 과태료 <b>부과율</b>. 같은 기준이 필요한 이유입니다. <span class="src">(한국경제 2026.3.22.)</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 HOW -->
+<section class="band how" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>작동 방식</span>
+    <h2 class="h2" id="how-title">추출하고, 제안하고, 초안을 쓰고.<br>결정은 경찰관이 합니다</h2>
+    <p class="lede">AI는 판독 시간을 줄이는 보조 도구입니다. 최종 처분 권한은 담당 경찰관에게 있습니다.</p>
+
+    <div class="how-grid">
+      <div class="steps" id="steps">
+        <article class="step active" data-step="0">
+          <span class="no">STEP 01</span>
+          <h3>위반 구간 추출</h3>
+          <p>신고 영상에서 위반이 의심되는 구간과 차량을 자동으로 찾아 표시합니다. 영상을 처음부터 끝까지 돌려 볼 필요가 없습니다.</p>
+          <div class="step-screen">
+            <div class="ui-card">
+              <div class="ui-row"><span class="k">신고 영상</span><span class="mono">dashcam_front.mp4 · 0:12</span></div>
+              <div class="ui-row"><span class="k">추적 대상</span><span class="ui-chip red">차량 #1</span></div>
+              <div class="seg"><div class="wave"></div><div class="hit"></div></div>
+              <div class="seg-labels"><span>0:00</span><span style="color:#FF4D5E">의심 구간 0:03.8 – 0:05.1</span><span>0:12</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="step" data-step="1">
+          <span class="no">STEP 02</span>
+          <h3>위반 유형과 근거 제안</h3>
+          <p>신호 변환과 정지선 통과의 시점 차이, 차선 종류와 진로 변경 궤적을 계산해 위반 항목과 근거 화면을 제시합니다.</p>
+          <div class="step-screen">
+            <div class="thumbs">
+              <figure class="thumb" style="margin:0">
+                <svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#121931"/><rect x="96" y="10" width="42" height="14" rx="3" fill="#0A0E1C"/><circle cx="105" cy="17" r="4.5" fill="#FF4D5E"/><circle cx="117" cy="17" r="4.5" fill="#3A2A12"/><circle cx="129" cy="17" r="4.5" fill="#0F3320"/><rect x="91" y="6" width="52" height="22" fill="none" stroke="#FFB020" stroke-width="2"/><line x1="20" x2="140" y1="74" y2="74" stroke="#E6EAF5" stroke-width="3"/><rect x="66" y="66" width="28" height="20" rx="4" fill="#D3D9E8"/></svg>
+                <figcaption style="color:#FFB020">0:04.12 · 적색 점등</figcaption>
+              </figure>
+              <figure class="thumb" style="margin:0">
+                <svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="#121931"/><rect x="96" y="10" width="42" height="14" rx="3" fill="#0A0E1C"/><circle cx="105" cy="17" r="4.5" fill="#FF4D5E"/><circle cx="117" cy="17" r="4.5" fill="#3A2A12"/><circle cx="129" cy="17" r="4.5" fill="#0F3320"/><line x1="20" x2="140" y1="74" y2="74" stroke="#22D3EE" stroke-width="4"/><rect x="68" y="58" width="24" height="17" rx="4" fill="#D3D9E8"/><rect x="63" y="53" width="34" height="27" fill="none" stroke="#FF4D5E" stroke-width="2"/></svg>
+                <figcaption style="color:#FF4D5E">0:04.32 · 정지선 통과</figcaption>
+              </figure>
+            </div>
+            <div class="ui-card" style="margin-top:12px">
+              <div class="ui-row"><span class="k">AI 제안</span><span class="ui-chip red">신호위반 · 도로교통법 제5조</span></div>
+              <div class="ui-row"><span class="k">시점 차이</span><span class="mono">+0.20초</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="step" data-step="2">
+          <span class="no">STEP 03</span>
+          <h3>처분 문서 초안 작성</h3>
+          <p>위반 일시·장소·항목이 채워진 문서 초안을 만듭니다. 담당자는 빈칸을 채우는 대신 내용을 확인합니다.</p>
+          <div class="step-screen">
+            <div class="doc">
+              <span class="watermark">초안</span>
+              <h4>교통법규 위반 처분 문서</h4>
+              <div class="ui-row"><span class="k">위반 일시</span><span class="auto">2026.11.12 08:41</span></div>
+              <div class="ui-row"><span class="k">위반 장소</span><span class="auto">인천 미추홀구 ○○사거리</span></div>
+              <div class="ui-row"><span class="k">차량 번호</span><span class="auto">12가 3456</span></div>
+              <div class="ui-row"><span class="k">위반 항목</span><span class="auto">신호위반 (제5조)</span></div>
+              <div class="ui-row"><span class="k">근거 자료</span><span class="auto">프레임 2장 첨부</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="step" data-step="3">
+          <span class="no">STEP 04</span>
+          <h3>담당자 최종 승인</h3>
+          <p>담당자가 승인·수정·반려를 결정합니다. 결정 결과는 기록되어 판독 기준 개선에 다시 반영됩니다.</p>
+          <div class="step-screen">
+            <div class="ui-card">
+              <div class="ui-row"><span class="k">AI 제안</span><span class="ui-chip red">신호위반</span></div>
+              <div class="ui-row"><span class="k">처리 시간</span><span class="mono">00:58 <span class="tag-target">목표</span></span></div>
+              <div class="decide"><span class="mini">반려</span><span class="mini">수정</span><span class="mini approve on">승인</span></div>
+              <div class="loop-note"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 7a6.5 6.5 0 1 0 .6 5.5M16 3v4h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>결정 결과를 판독 기준 개선에 반영</div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="stage-col" aria-hidden="true">
+        <div class="stage">
+          <div class="frame">
+            <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span>FastPass 판독 화면</span><span class="pill" id="stagePill">STEP 01 / 04</span></div>
+            <div class="stage-body" id="stageBody"></div>
+          </div>
+          <p class="demo-note">화면 설계안 · 예시 데이터</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 COMPARE -->
+<section class="band" aria-labelledby="cmp-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>전후 비교</span>
+    <h2 class="h2" id="cmp-title">6분 → 1분대</h2>
+    <p class="lede">가운데 손잡이를 끌어 보세요. 같은 시간 축 위에서 지금의 판독과 패스트패스 도입 후를 비교합니다.</p>
+
+    <div class="compare" id="compare">
+      <div class="cmp-layer cmp-before">
+        <div class="cmp-head"><span class="cmp-label">지금 · 수작업 판독</span><span class="cmp-big">약 6분</span></div>
+        <div class="cmp-tasks"><span>영상 재생</span><span>되감기</span><span>위반 장면 찾기</span><span>화면 캡처</span><span>문서 작성</span></div>
+        <div class="cmp-scale"><div class="cmp-bar"></div><div class="cmp-axis"><span>0분</span><span>3분</span><span>6분</span></div></div>
+      </div>
+      <div class="cmp-layer cmp-after" aria-hidden="true">
+        <div class="cmp-head"><span class="cmp-label">패스트패스 · AI 제안 + 승인</span><span class="cmp-big">1분대</span></div>
+        <div class="cmp-tasks"><span>제안 확인</span><span>근거 화면 확인</span><span>승인</span></div>
+        <div class="cmp-scale"><div class="cmp-ghost"><span>줄어드는 시간 약 5분 (목표)</span></div><div class="cmp-bar"></div><div class="cmp-axis"><span>0분</span><span>3분</span><span>6분</span></div></div>
+      </div>
+      <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" value="50" aria-label="전후 비교 위치">
+      <div class="cmp-handle" aria-hidden="true"></div>
+    </div>
+    <div class="cmp-foot">
+      <span class="src">건당 6분은 대표자 재직 시 관찰, 1분대는 목표치입니다.</span>
+      <span class="tag-target">목표치 · 인천 시범 검증에서 확정</span>
+    </div>
+  </div>
+</section>
+
+<!-- 06 EVIDENCE -->
+<section class="band" id="evidence" aria-labelledby="ev-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>판독 근거</span>
+    <h2 class="h2" id="ev-title">0.2초까지 근거로 남깁니다</h2>
+    <p class="lede">이의제기에 견디는 증거는 프레임 단위에서 나옵니다. 1초 25프레임 영상을 한 프레임씩 넘기며 신호 변환과 정지선 통과 시점을 확인해 보세요.</p>
+
+    <div class="ev-grid">
+      <div class="ev-view">
+        <div class="screen" id="evScreen"></div>
+        <div class="ev-scrub">
+          <label class="src" for="evRange">프레임 이동 (0:04.00 – 0:04.40, 0.04초 간격)</label>
+          <input id="evRange" type="range" min="0" max="10" step="1" value="8">
+          <div class="frames" id="frames" role="group" aria-label="프레임 선택"></div>
+        </div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div class="ro"><div class="k">현재 프레임</div><div class="v cyan mono" id="roTc">0:04.32</div></div>
+        <div class="ro"><div class="k">신호 상태</div><div class="v red" id="roSig">적색 · 점등 후 0.20초</div></div>
+        <div class="ro"><div class="k">정지선</div><div class="v red" id="roLine">통과</div></div>
+        <div class="ro save" id="roSave"><div class="k">근거 화면</div><div class="v green" id="roSaveV">2장 저장 · 시점 차이 0.20초</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 CALCULATOR -->
+<section class="band" id="calc" aria-labelledby="calc-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>효과 계산기</span>
+    <h2 class="h2" id="calc-title">우리 서는 몇 시간을 돌려받을까요</h2>
+    <p class="lede">연간 신고 건수와 담당자 수를 넣으면, 줄어드는 판독 시간과 현장으로 돌아갈 인력을 계산합니다.</p>
+
+    <div class="calc">
+      <div class="calc-in">
+        <div class="field">
+          <label for="cCount">연간 공익신고 건수</label>
+          <input class="input" id="cCount" type="text" inputmode="numeric" value="5,200" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cStaff">판독 담당자 수</label>
+          <input class="input" id="cStaff" type="text" inputmode="numeric" value="1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cMin">건당 단축 시간</label>
+          <div class="range-row"><input id="cMin" type="range" min="1" max="5" step="0.5" value="5"><output id="cMinOut" class="num" for="cMin">5분</output></div>
+          <span class="hint">목표치는 5분 (6분 → 1분). 보수적으로 줄여 볼 수 있습니다.</span>
+        </div>
+        <div class="presets">
+          <button class="preset" type="button" data-count="5200" data-staff="1">담당자 1인 기준</button>
+          <button class="preset" type="button" data-count="3470000" data-staff="663">전국 (347만 건 · 663명)</button>
+        </div>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="out-main">
+          <div class="k">연간 절감되는 판독 시간</div>
+          <div class="v"><span id="oHours">433</span><small>시간</small></div>
+        </div>
+        <div class="out-sub">
+          <div><div class="k">담당자 1인당</div><div class="v"><span id="oPer">433</span><small>시간/년</small></div></div>
+          <div><div class="k">현장으로 돌아가는 인력</div><div class="v"><span id="oFte">0.2</span><small>명분</small></div></div>
+        </div>
+        <p class="calc-note">절감 시간 = 신고 건수 × 단축 시간 ÷ 60. 인력 환산은 1인 연 2,080시간 기준입니다. 모든 결과는 목표치이며 인천 시범 검증에서 확정합니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 SECURITY (light) -->
+<section class="band paper" id="security" aria-labelledby="sec-title">
+  <div class="wrap">
+    <span class="eyebrow corners" style="--c:#0E7490"><span class="dot"></span>보안 · 신뢰</span>
+    <h2 class="h2" id="sec-title">영상은 경찰 내부망 밖으로<br>나가지 않습니다</h2>
+    <p class="lede">신고 영상에는 차량번호와 얼굴이 담겨 있습니다. 그래서 설치 방식부터 결정 권한까지 경찰의 기준에 맞춰 설계합니다.</p>
+
+    <div class="sec-cards">
+      <div class="sec-card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>내부망 설치형</h3>
+        <p>판독 엔진을 경찰 내부망에 설치합니다. 신고 영상이 외부 서버로 나가지 않습니다.</p>
+      </div>
+      <div class="sec-card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6M15 11.5l1.8 1.8 3.2-3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>담당자 최종 승인</h3>
+        <p>AI는 제안만 합니다. 승인·수정·반려와 최종 처분은 담당 경찰관이 결정합니다.</p>
+      </div>
+      <div class="sec-card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>AI 영향평가 · 보안 검토</h3>
+        <p>도입 전 공공분야 AI 영향평가와 보안 검토를 거칩니다.</p>
+      </div>
+      <div class="sec-card">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5h14v10H9l-4 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h6M9 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <h3>국산 언어모델</h3>
+        <p>문서 작성 보조에는 국산 언어모델을 우선 적용하고, 교체할 수 있게 설계합니다.</p>
+      </div>
+    </div>
+
+    <div class="flow">
+      <h3>공공 사업과 겹치지 않고, 이어집니다</h3>
+      <p class="src" style="margin-top:6px">안전신문고 AI(행정안전부)와 '모두의 경찰관'(경찰청·과기정통부)은 신고 접수와 민원 상담 단계를 다룹니다.</p>
+      <div class="flow-row">
+        <div class="flow-node"><b>시민 신고</b><span>블랙박스 영상 제보</span></div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-node public"><b>접수 · 상담</b><span>공공 AI 사업 영역</span></div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-node ours"><b>영상 판독 · 처분 지원</b><span>패스트패스</span></div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-node"><b>처분 통보</b><span>빠른 고지</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 WORLD -->
+<section class="band" aria-labelledby="w-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>세계의 흐름</span>
+    <h2 class="h2" id="w-title">싱가포르는 이미 시작했습니다</h2>
+    <p class="lede">시민 제보 영상 판독에 AI를 붙이는 나라가 늘고 있습니다. 공통점은 AI가 제안하고 사람이 승인하는 구조입니다.</p>
+    <div class="world">
+      <article class="loc">
+        <div class="code"><span class="pin"></span>SGP</div>
+        <div class="coord">1.35°N 103.82°E</div>
+        <h3>싱가포르</h3>
+        <p>교통경찰이 월 약 3,000건의 시민 제보 영상에 AI 판독 도구(Tracer)를 2026년 말 시범 적용. 처리 시간 절반이 목표입니다.</p>
+        <p class="lesson">제보 영상 판독 자동화가 정책 과제가 되었습니다.</p>
+      </article>
+      <article class="loc">
+        <div class="code"><span class="pin"></span>USA</div>
+        <div class="coord">40.71°N 74.01°W</div>
+        <h3>미국</h3>
+        <p>버스 탑재 AI 카메라가 증거 자료를 구성하고 사람이 건별 검토. 뉴욕에서는 설정 오류로 약 3,800건이 잘못 발부되었습니다.</p>
+        <p class="lesson">사람의 최종 승인과 현장 기준 반영이 필수입니다.</p>
+      </article>
+      <article class="loc">
+        <div class="code"><span class="pin"></span>GBR</div>
+        <div class="coord">51.51°N 0.13°W</div>
+        <h3>영국</h3>
+        <p>휴대전화 사용·안전띠 단속 시범에서 AI가 1차로 선별하고 사람이 검토합니다.</p>
+        <p class="lesson">'AI 제안, 사람 승인'이 표준 구조입니다.</p>
+      </article>
+      <article class="loc home">
+        <div class="code"><span class="pin"></span>KOR</div>
+        <div class="coord">37.46°N 126.71°E · 인천</div>
+        <h3>대한민국</h3>
+        <p>한 해 347만 건. 고정식 무인단속에는 AI 장비가 시범 운영되지만, 시민 제보 영상 판독은 아직 수작업입니다.</p>
+        <p class="lesson">패스트패스는 인천에서 시작합니다.</p>
+      </article>
+    </div>
+    <p class="src" style="margin-top:18px">출처: The Online Citizen (2026.5.22.), NBC New York, Fleet News, 보안뉴스 (2025.11.)</p>
+  </div>
+</section>
+
+<!-- 10 ROADMAP -->
+<section class="band" id="roadmap" aria-labelledby="rm-title">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>로드맵</span>
+    <h2 class="h2" id="rm-title">인천에서 전국으로</h2>
+    <p class="lede">인천 한 곳의 실측 결과가 전국 조달로 가는 입장권입니다.</p>
+
+    <div class="road" id="road">
+      <div class="road-line" aria-hidden="true"></div>
+      <div class="road-done" aria-hidden="true"></div>
+      <div class="car" aria-hidden="true"><svg viewBox="0 0 30 18" fill="none"><path d="M3 12V9l3-5h13l5 5h3v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="13" r="2.5" fill="currentColor"/><circle cx="22" cy="13" r="2.5" fill="currentColor"/></svg></div>
+      <ol class="stops" style="list-style:none;margin:0;padding-left:0">
+        <li class="stop done">
+          <span class="when">2026.7 – 11</span>
+          <h3>현장 검증 준비</h3>
+          <p>인천 지역 경찰과 공익신고 처리 절차 협의 5회, 전·현직 경찰 토의 3회</p>
+          <span class="goal">완료</span>
+        </li>
+        <li class="stop">
+          <span class="when">2R</span>
+          <h3>시제품</h3>
+          <p>신호위반·중앙선침범·진로변경 3종 판독 엔진과 판독 화면</p>
+          <span class="goal">판독 정확도 90% 이상</span>
+        </li>
+        <li class="stop">
+          <span class="when">~ 2027 상반기</span>
+          <h3>인천 시범 검증</h3>
+          <p>실제 업무 흐름에서 처리시간과 정확도 측정, AI 영향평가·보안 검토</p>
+          <span class="goal">도입 의향서 확보</span>
+        </li>
+        <li class="stop">
+          <span class="when">2027</span>
+          <h3>제도 진입</h3>
+          <p>정부 과제 신청, 조달청 혁신제품 지정 신청, 특허 출원</p>
+          <span class="goal">혁신제품 지정</span>
+        </li>
+        <li class="stop">
+          <span class="when">2028</span>
+          <h3>확산</h3>
+          <p>수도권 경찰서 도입</p>
+          <span class="goal">10개 서 이상</span>
+        </li>
+        <li class="stop">
+          <span class="when">2029</span>
+          <h3>확장</h3>
+          <p>지자체 CCTV 연계, 위반 유형 확대, 기능 통합</p>
+          <span class="goal">교통안전 플랫폼</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 11 FOUNDER -->
+<section class="band" aria-labelledby="f-title" style="padding-top:24px">
+  <div class="wrap">
+    <span class="eyebrow corners"><span class="dot"></span>대표자</span>
+    <h2 class="h2" id="f-title">28년 교통 현장의 판독 기준을 AI에 담습니다</h2>
+    <div class="founder">
+      <div class="portrait">
+        <span class="corners" aria-hidden="true"></span>
+        <span class="mono-k">한</span>
+        <small>사진 자리</small>
+      </div>
+      <div>
+        <blockquote>교통과장 재직 당시 담당 직원 화면에 쌓인 <em>미처리 공익제보 4,200건</em>을 직접 확인했습니다. 담당자는 한 건에 평균 6분씩 영상을 돌려 보고 있었습니다.</blockquote>
+        <p class="who">한구현 대표</p>
+        <div class="cv">
+          <span>교통경찰 28년</span>
+          <span>인천미추홀경찰서 경정 정년퇴임 (2025.12.31.)</span>
+          <span>녹조근정훈장 (2025.10.21.)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 CTA -->
+<section class="band cta" id="contact" aria-labelledby="c-title">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow corners"><span class="dot"></span>시범 도입 문의</span>
+      <h2 class="h2" id="c-title">인천에서 먼저 증명합니다.<br>함께할 경찰서를 찾습니다</h2>
+      <p class="lede">시범 검증에 참여하는 경찰서와 함께 실제 업무 흐름에서 처리시간과 정확도를 측정합니다.</p>
+      <div class="cta-points">
+        <div><b>01</b>내부망 설치, 영상은 외부로 나가지 않습니다</div>
+        <div><b>02</b>우선 3종(신호위반·중앙선침범·진로변경)부터 시작합니다</div>
+        <div><b>03</b>측정 결과는 참여 기관과 함께 확인합니다</div>
+      </div>
+    </div>
+
+    <form class="inq" id="inq" novalidate>
+      <div id="formBody">
+        <div class="f2">
+          <div class="field"><label for="fOrg">기관명 <span class="req">*</span></label><input class="input" id="fOrg" name="org" placeholder="예: ○○경찰서 교통과" autocomplete="organization"></div>
+          <div class="field"><label for="fName">담당자 <span class="req">*</span></label><input class="input" id="fName" name="name" placeholder="이름 · 직급" autocomplete="name"></div>
+        </div>
+        <div class="f2">
+          <div class="field"><label for="fContact">연락처 <span class="req">*</span></label><input class="input" id="fContact" name="contact" placeholder="전화 또는 이메일" autocomplete="email"></div>
+          <div class="field"><label for="fVol">연간 신고 건수</label><input class="input" id="fVol" name="volume" inputmode="numeric" placeholder="선택"></div>
+        </div>
+        <div class="field"><label for="fMsg">문의 내용</label><textarea class="input" id="fMsg" name="message" placeholder="궁금한 점이나 현재 판독 업무의 어려움을 적어 주세요"></textarea></div>
+        <label class="check"><input type="checkbox" id="fAgree"> 문의 응대를 위한 개인정보(기관명, 담당자, 연락처) 수집·이용에 동의합니다. <span class="req">*</span></label>
+        <p class="err" id="fErr" role="alert"></p>
+        <button class="btn btn-primary" type="submit">시범 도입 문의 보내기</button>
+      </div>
+      <div class="done" id="formDone" hidden>
+        <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>입력한 내용을 확인했습니다</h3>
+        <p>이 페이지는 시연용이라 실제 접수는 아직 연결되어 있지 않습니다. 정식 사이트에서는 담당자에게 바로 전달됩니다.</p>
+        <button class="btn btn-ghost" type="button" id="formReset" style="margin-top:20px">다시 작성</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="#22D3EE" stroke-width="2.2"/><path d="M9 18.5 14 9l5 9.5" stroke="#E6EAF5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="21" r="1.6" fill="#22C55E"/></svg>
+        FastPass <small>패스트패스</small>
+      </a>
+      <div class="note">
+        <span>패스트패스는 민간 스타트업의 서비스이며, 경찰청 공식 서비스가 아닙니다.</span>
+        <span>6분 → 1분대, 28.9만 시간, 139명분, 판독 정확도 90%는 목표치이며 인천 시범 검증에서 확정합니다.</span>
+        <span>화면과 영상은 연출용 예시 데이터이며, 차량번호는 가상입니다.</span>
+        <span>© 2026 FastPass</span>
+      </div>
+    </div>
+    <div>
+      <h4>출처</h4>
+      <ol>
+        <li>교통법규 위반 공익신고 347만 건(2025년): 한국경제, 2026.3.</li>
+        <li>담당자 따라 부과율 15.3% 대 80%: 한국경제, 2026.3.22.</li>
+        <li>신고 3년 새 180% 폭증: 세계일보, 2022.6.19.</li>
+        <li>공익신고 추이 16.7만 건(2012), 290.7만 건(2021): 서울신문 2017.11., 문화일보 2022</li>
+        <li>경찰청 공익신고 영상 AI 판독 개발 발표: 한국경제·세계일보, 2022.8.23.</li>
+        <li>싱가포르 Tracer 시범: The Online Citizen, 2026.5.22. · 미국: NBC New York · 영국: Fleet News</li>
+        <li>건당 6분, 미처리 4,200건: 대표자 재직 시 관찰</li>
+      </ol>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- shared scene model (example data) ---------- */
+  var T_RED = 4.12, T_CROSS = 4.32, STOP_Y = 255;
+  function carY(tc) { return STOP_Y - (tc - T_CROSS) * 86.96; }
+  function carScale(y) { return Math.max(0.2, (y - 150) / 210 * 0.95); }
+  function lightAt(tc) { return tc >= T_RED ? 'r' : (tc >= 3.6 ? 'y' : 'g'); }
+  var LAMP = { r: ['#FF4D5E', '#3A1218'], y: ['#FFB020', '#3A2A12'], g: ['#22C55E', '#0F3320'] };
+  function fmtTc(tc) { return '0:' + (tc < 10 ? '0' : '') + tc.toFixed(2); }
+
+  function applyScene(svg, tc, o) {
+    o = o || {};
+    var y = carY(tc), s = carScale(y);
+    var car = $('.car-ahead', svg);
+    car.setAttribute('transform', 'translate(320 ' + y.toFixed(1) + ') scale(' + s.toFixed(4) + ')');
+    var st = lightAt(tc);
+    ['r', 'y', 'g'].forEach(function (k) { $('.lamp-' + k, svg).setAttribute('fill', LAMP[k][st === k ? 0 : 1]); });
+    var tcEl = $('.tc', svg); if (tcEl) tcEl.textContent = fmtTc(tc);
+    var w = 150 * s, h = 104 * s;
+    var bb = $('.bb-car', svg);
+    bb.setAttribute('x', (320 - w / 2 - 6).toFixed(1));
+    bb.setAttribute('y', (y - h - 6).toFixed(1));
+    bb.setAttribute('width', (w + 12).toFixed(1));
+    bb.setAttribute('height', (h + 12).toFixed(1));
+    var tagY = y - h - 6 - 24;
+    $('.bb-car-tag-bg', svg).setAttribute('y', tagY.toFixed(1));
+    $('.bb-car-tag-tx', svg).setAttribute('y', (tagY + 13.5).toFixed(1));
+    var crossed = y <= STOP_Y + 0.01;
+    $('.bb-car-tag-tx', svg).textContent = crossed && st === 'r' ? '차량 #1 · 신호위반 의심' : '차량 #1 · 추적 중';
+    bb.setAttribute('stroke', crossed && st === 'r' ? '#FF4D5E' : '#22D3EE');
+    $('.bb-car-tag-bg', svg).setAttribute('fill', crossed && st === 'r' ? '#FF4D5E' : '#22D3EE');
+    show($('.bb-car', svg), o.carBox); show($('.bb-car-tag', svg), o.carBox);
+    show($('.bb-light', svg), o.lightBox); show($('.bb-light-tag', svg), o.lightBox);
+    show($('.sl-hi', svg), o.stopLine);
+  }
+  function show(el, on) { if (el) el.setAttribute('opacity', on ? '1' : '0'); }
+
+  /* ---------- hero console loop ---------- */
+  var scene = $('#scene');
+  var rows = $$('.verdict [data-row]');
+  var approve = $('.verdict .approve');
+  var stamp = $('.verdict .stamp');
+  var clock = $('#clock');
+  var tlFill = $('.tl-fill');
+  var marks = $$('.tl-mark, .tl-gap');
+  var scan = $('.scan', scene), scanGlow = $('.scan-glow', scene);
+  var LOOP = 7.6, running = !reduce, visible = true, t0 = null, raf = 0;
+
+  function heroFrame(t) {
+    var play = Math.min(t, 2.4);
+    var tc = 3.4 + play * 0.5;
+    var analysed = t >= 3.2;
+    applyScene(scene, tc, { carBox: analysed, lightBox: analysed, stopLine: analysed });
+    tlFill.style.width = ((tc - 3.4) / 1.2 * 100).toFixed(1) + '%';
+    var scanning = t >= 2.4 && t < 3.2;
+    var sy = scanning ? (t - 2.4) / 0.8 * 360 : -10;
+    scan.setAttribute('y', sy.toFixed(1)); scan.setAttribute('opacity', scanning ? '1' : '0');
+    scanGlow.setAttribute('y', (sy - 40).toFixed(1)); scanGlow.setAttribute('opacity', scanning ? '1' : '0');
+    marks.forEach(function (m) { m.style.opacity = t >= 3.8 ? '1' : '0'; });
+    rows.forEach(function (r, i) { r.classList.toggle('off', t < 4.3 + i * 0.35); });
+    var ok = t >= 5.9;
+    approve.classList.toggle('on', ok);
+    stamp.classList.toggle('off', !ok);
+    var secs = Math.min(58, Math.floor(t / 5.9 * 58));
+    clock.textContent = '00:' + (secs < 10 ? '0' : '') + secs;
+  }
+  function tick(now) {
+    if (t0 === null) t0 = now;
+    heroFrame(((now - t0) / 1000) % LOOP);
+    raf = requestAnimationFrame(tick);
+  }
+  function start() { if (!raf && running && visible) { t0 = null; raf = requestAnimationFrame(tick); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function rest() { stop(); heroFrame(LOOP - 0.01); }
+
+  var toggle = $('#heroToggle');
+  function setToggle() {
+    toggle.setAttribute('aria-pressed', running ? 'false' : 'true');
+    toggle.setAttribute('aria-label', running ? '연출 일시정지' : '연출 재생');
+    toggle.innerHTML = running
+      ? '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg>';
+  }
+  toggle.addEventListener('click', function () { running = !running; setToggle(); if (running) start(); else rest(); });
+  setToggle();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) start(); else stop(); }, { threshold: 0.1 }).observe($('.console'));
+  }
+  if (running) start(); else rest();
+
+  /* ---------- count-up ---------- */
+  if (!reduce && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        var el = e.target, end = parseFloat(el.dataset.count), t1 = null;
+        (function step(now) {
+          if (t1 === null) t1 = now;
+          var p = Math.min(1, (now - t1) / 1200), v = end * (1 - Math.pow(1 - p, 3));
+          el.textContent = Math.round(v).toLocaleString('ko-KR');
+          if (p < 1) requestAnimationFrame(step);
+        })(performance.now());
+      });
+    }, { threshold: 0.6 });
+    $$('[data-count]').forEach(function (el) { io.observe(el); });
+
+    var line = $('.draw');
+    if (line) {
+      var len = line.getTotalLength();
+      var lio = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        lio.disconnect();
+        line.style.strokeDasharray = len; line.style.strokeDashoffset = len;
+        line.getBoundingClientRect();
+        line.style.transition = 'stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)';
+        line.style.strokeDashoffset = '0';
+      }, { threshold: 0.5 });
+      lio.observe(line);
+    }
+  }
+
+  /* ---------- sticky steps ---------- */
+  var steps = $$('.step');
+  var stageBody = $('#stageBody'), stagePill = $('#stagePill');
+  var current = -1;
+  function activate(i) {
+    if (i === current) return;
+    current = i;
+    steps.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    stageBody.innerHTML = $('.step-screen', steps[i]).innerHTML;
+    stageBody.style.animation = 'none'; stageBody.offsetHeight; stageBody.style.animation = '';
+    stagePill.textContent = 'STEP 0' + (i + 1) + ' / 04';
+  }
+  activate(0);
+  if ('IntersectionObserver' in window) {
+    var sio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) activate(+e.target.dataset.step); });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach(function (s) { sio.observe(s); });
+  }
+
+  /* ---------- compare slider ---------- */
+  var cmp = $('#compare'), cr = $('#cmpRange');
+  function setCut() { cmp.style.setProperty('--cut', cr.value + '%'); cr.setAttribute('aria-valuetext', cr.value < 50 ? '패스트패스 쪽이 더 많이 보임' : '수작업 쪽이 더 많이 보임'); }
+  cr.addEventListener('input', setCut); setCut();
+
+  /* ---------- evidence scrubber ---------- */
+  var evScreen = $('#evScreen');
+  var evSvg = scene.cloneNode(true);
+  evSvg.removeAttribute('id');
+  evSvg.setAttribute('viewBox', '110 28 450 253');
+  evSvg.setAttribute('aria-label', '선택한 프레임의 확대 화면');
+  [$('.scan', evSvg), $('.scan-glow', evSvg), $('.hud', evSvg)].forEach(function (n) { n.parentNode.removeChild(n); });
+  evScreen.appendChild(evSvg);
+  var evRange = $('#evRange'), framesEl = $('#frames');
+  var frameBtns = [];
+  for (var i = 0; i <= 10; i++) {
+    (function (i) {
+      var tc = 4 + i * 0.04;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '.' + tc.toFixed(2).slice(2);
+      b.setAttribute('aria-label', fmtTc(tc) + ' 프레임');
+      if (lightAt(tc) === 'r') b.classList.add('red');
+      if (Math.abs(tc - T_RED) < 0.001 || Math.abs(tc - T_CROSS) < 0.001) b.classList.add('key');
+      b.addEventListener('click', function () { evRange.value = i; renderEv(); });
+      framesEl.appendChild(b); frameBtns.push(b);
+    })(i);
+  }
+  function setV(el, text, cls) { el.textContent = text; el.className = 'v ' + cls; }
+  function renderEv() {
+    var i = +evRange.value, tc = 4 + i * 0.04;
+    tc = Math.round(tc * 100) / 100;
+    var st = lightAt(tc), crossed = carY(tc) <= STOP_Y + 0.01;
+    applyScene(evSvg, tc, { carBox: true, lightBox: st === 'r', stopLine: true });
+    frameBtns.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+    $('#roTc').textContent = fmtTc(tc);
+    if (st === 'r') setV($('#roSig'), '적색 · 점등 후 ' + (tc - T_RED).toFixed(2) + '초', 'red');
+    else setV($('#roSig'), '황색', 'amber');
+    if (crossed) setV($('#roLine'), '통과', 'red');
+    else setV($('#roLine'), '통과 전 · 남은 시간 ' + (T_CROSS - tc).toFixed(2) + '초', 'green');
+    var key = crossed && st === 'r';
+    $('#roSave').classList.toggle('dim', !key);
+    $('#roSaveV').textContent = key ? '2장 저장 · 시점 차이 0.20초' : '정지선 통과 시점을 찾는 중';
+  }
+  evRange.addEventListener('input', renderEv);
+  renderEv();
+
+  /* ---------- calculator ---------- */
+  var cCount = $('#cCount'), cStaff = $('#cStaff'), cMin = $('#cMin');
+  function parseNum(v) { var n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+  function kfmt(n) {
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '만';
+    return Math.round(n).toLocaleString('ko-KR');
+  }
+  function calc() {
+    var count = parseNum(cCount.value), staff = Math.max(1, parseNum(cStaff.value)), m = parseFloat(cMin.value);
+    $('#cMinOut').textContent = (m % 1 ? m.toFixed(1) : m) + '분';
+    var hours = count * m / 60;
+    $('#oHours').textContent = kfmt(hours);
+    $('#oPer').textContent = Math.round(hours / staff).toLocaleString('ko-KR');
+    var fte = hours / 2080;
+    $('#oFte').textContent = fte >= 10 ? Math.round(fte).toLocaleString('ko-KR') : fte.toFixed(1);
+  }
+  function fmtInput(el) { var n = parseNum(el.value); if (el.value !== '') el.value = n ? Math.round(n).toLocaleString('ko-KR') : '0'; }
+  [cCount, cStaff].forEach(function (el) {
+    el.addEventListener('input', calc);
+    el.addEventListener('blur', function () { fmtInput(el); calc(); });
+  });
+  cMin.addEventListener('input', calc);
+  $$('.preset').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cCount.value = (+b.dataset.count).toLocaleString('ko-KR');
+      cStaff.value = (+b.dataset.staff).toLocaleString('ko-KR');
+      cMin.value = 5; calc();
+    });
+  });
+  calc();
+
+  /* ---------- roadmap car ---------- */
+  var road = $('#road');
+  var P_MIN = 1 / 12, P_MAX = 11 / 12;
+  function placeCar() {
+    if (reduce) { road.style.setProperty('--p', P_MIN); return; }
+    var r = road.getBoundingClientRect(), vh = window.innerHeight;
+    var prog = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.45)));
+    road.style.setProperty('--p', (P_MIN + (P_MAX - P_MIN) * prog).toFixed(4));
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () { placeCar(); ticking = false; });
+  }, { passive: true });
+  window.addEventListener('resize', placeCar);
+  placeCar();
+
+  /* ---------- inquiry form (demo) ---------- */
+  var form = $('#inq'), err = $('#fErr');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var miss = [];
+    if (!$('#fOrg').value.trim()) miss.push('기관명');
+    if (!$('#fName').value.trim()) miss.push('담당자');
+    if (!$('#fContact').value.trim()) miss.push('연락처');
+    if (miss.length) { err.textContent = miss.join(', ') + '을(를) 입력해 주세요.'; return; }
+    if (!$('#fAgree').checked) { err.textContent = '개인정보 수집·이용에 동의해야 보낼 수 있습니다.'; return; }
+    err.textContent = '';
+    $('#formBody').hidden = true; $('#formDone').hidden = false;
+  });
+  $('#formReset').addEventListener('click', function () {
+    form.reset(); $('#formBody').hidden = false; $('#formDone').hidden = true; $('#fOrg').focus();
+  });
+})();
+</script>
+
+</body>
+</html>

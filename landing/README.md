@@ -1,5 +1,9 @@
 # 패스트패스 랜딩페이지
 
+배포 주소: https://fastpass-ai.netlify.app (Netlify, beduleham2's team)
+
+고친 뒤 다시 배포하려면 `bash landing/deploy.sh`를 실행합니다. `netlify login`으로 로그인했거나 `NETLIFY_AUTH_TOKEN`이 있어야 합니다.
+
 교통 공익신고 영상 판독 AI '패스트패스'의 랜딩페이지입니다. 외부 라이브러리 없이 HTML·CSS·JS 한 파일로 만들었습니다.
 
 | 파일 | 내용 |

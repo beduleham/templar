@@ -6,3 +6,7 @@
 
 # Tooling
 node_modules/
+
+# Motion graphic intermediates (rebuilt by motion/build.sh)
+motion/*.silent.mp4
+motion/*-audio.wav

@@ -32,6 +32,11 @@ body { background: var(--night); color: var(--text); font-family: var(--body); w
 .ctl-btn:focus-visible, #scrub:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .ctl-btn svg { width: 16px; height: 16px; }
 #scrub { flex: 1; min-width: 0; accent-color: var(--cyan); }
+.snd-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--cyan); background: rgba(34, 211, 238, .1); color: var(--text); font: 600 14px/1 var(--body); cursor: pointer; }
+.snd-btn[aria-pressed="true"] { border-color: var(--line-strong); background: var(--panel); }
+.snd-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.snd-btn svg { width: 18px; height: 18px; }
+@media (max-width: 560px) { .snd-btn span { display: none; } .snd-btn { padding: 0 13px; } .time { display: none; } }
 .time { flex: none; font: 500 13px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .chapters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .chapters button { font: 500 13px/1 var(--body); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer; }
@@ -218,7 +223,7 @@ body.render .stage { transform: none; }
 <div class="page">
   <div class="page-head">
     <h1>패스트패스 모션 그래픽</h1>
-    <span>1920×1080 · 55초 · 소리 없음</span>
+    <span>1920×1080 · 55초 · 배경음악·효과음</span>
   </div>
   <div class="viewport" id="viewport">
     <div class="stage" id="stage" role="img" aria-label="패스트패스 소개 모션 그래픽: 문제의 크기, 신고 폭증, AI 판독과 담당자 승인, 6분에서 1분대로, 보안, 로드맵, 시범 도입 문의">
@@ -459,9 +464,11 @@ body.render .stage { transform: none; }
     <button class="ctl-btn" id="play" type="button" aria-label="일시정지"></button>
     <input id="scrub" type="range" min="0" max="55" step="0.01" value="0" aria-label="재생 위치">
     <span class="time" id="time">0:00 / 0:55</span>
+    <button class="snd-btn" id="soundBtn" type="button" aria-pressed="false"></button>
+    <audio id="snd" src="fastpass-motion-audio.mp3" preload="auto"></audio>
   </div>
   <div class="chapters" id="chapters"></div>
-  <p class="note">6분 → 1분대, 28.9만 시간, 139명분은 목표치입니다. 콘솔 화면과 영상은 연출용 예시 데이터입니다.</p>
+  <p class="note">6분 → 1분대, 28.9만 시간, 139명분은 목표치입니다. 콘솔 화면과 영상은 연출용 예시 데이터입니다. 배경음악과 효과음은 코드로 직접 합성한 것이라 저작권 걱정 없이 쓸 수 있습니다.</p>
 </div>
 
 <script>
@@ -706,6 +713,27 @@ body.render .stage { transform: none; }
   if (RENDER) { render(0); return; }
 
   var t = 0, playing = !reduce, last = null, raf = 0;
+  var snd = $('#snd'), soundBtn = $('#soundBtn'), soundOn = false;
+  function soundUi() {
+    soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    soundBtn.innerHTML = soundOn
+      ? '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>소리 끄기</span>'
+      : '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="m13 8 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>소리 켜기</span>';
+  }
+  function syncAudio(start) {
+    if (!soundOn) return;
+    try { snd.currentTime = t; } catch (e) {}
+    if (start || playing) {
+      var pr = snd.play();
+      if (pr && pr.catch) pr.catch(function () { soundOn = false; soundUi(); });
+    }
+  }
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; soundUi();
+    if (soundOn) { if (playing) syncAudio(true); else play(); }
+    else snd.pause();
+  });
+  soundUi();
   var playBtn = $('#play'), scrub = $('#scrub'), timeEl = $('#time');
   var ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg>';
   var ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6z" fill="currentColor"/></svg>';
@@ -721,19 +749,21 @@ body.render .stage { transform: none; }
   }
   function loop(now) {
     if (last === null) last = now;
-    t = Math.min(DUR, t + (now - last) / 1000); last = now;
+    if (soundOn && !snd.paused && !snd.seeking) t = Math.min(DUR, snd.currentTime);
+    else t = Math.min(DUR, t + (now - last) / 1000);
+    last = now;
     render(t); ui();
     if (t >= DUR) { playing = false; raf = 0; ui(); return; }
     raf = requestAnimationFrame(loop);
   }
-  function play() { if (t >= DUR - 0.01) t = 0; playing = true; last = null; if (!raf) raf = requestAnimationFrame(loop); ui(); }
-  function pause() { playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; ui(); }
+  function play() { if (t >= DUR - 0.01) t = 0; playing = true; last = null; syncAudio(true); if (!raf) raf = requestAnimationFrame(loop); ui(); }
+  function pause() { playing = false; snd.pause(); if (raf) cancelAnimationFrame(raf); raf = 0; ui(); }
   playBtn.addEventListener('click', function () { playing ? pause() : play(); });
-  scrub.addEventListener('input', function () { t = +scrub.value; render(t); ui(); });
+  scrub.addEventListener('input', function () { t = +scrub.value; render(t); ui(); syncAudio(false); });
   var CH = [['로고', 0], ['문제의 크기', 4.5], ['신고 폭증', 11.6], ['AI 판독', 17.2], ['6분 → 1분대', 31], ['보안', 37], ['로드맵', 42.2], ['마무리', 48.4]];
   var chapEl = $('#chapters'), chapBtns = CH.map(function (c) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
-    b.addEventListener('click', function () { t = c[1] + 0.01; render(t); ui(); if (!playing) play(); });
+    b.addEventListener('click', function () { t = c[1] + 0.01; render(t); ui(); if (!playing) play(); else syncAudio(false); });
     chapEl.appendChild(b); return b;
   });
   if (playing) { render(0); play(); }

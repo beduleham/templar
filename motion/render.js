@@ -1,5 +1,6 @@
 // Renders fastpass-motion.html to MP4, frame by frame, with Playwright + ffmpeg.
-//   node motion/render.js                 -> motion/fastpass-motion.mp4 (1920x1080, 30fps)
+//   node motion/render.js                 -> motion/fastpass-motion.silent.mp4 (1920x1080, 30fps, no sound;
+//                                            motion/build.sh adds the soundtrack)
 //   node motion/render.js --stills 2,9,27  -> PNG stills at those seconds (for checking)
 //   FPS=60 node motion/render.js          -> other frame rates
 const { chromium } = require('playwright');
@@ -10,7 +11,7 @@ const path = require('path');
 
 const DIR = __dirname;
 const SRC = path.join(DIR, 'fastpass-motion.html');
-const OUT = process.env.OUT || path.join(DIR, 'fastpass-motion.mp4');
+const OUT = process.env.OUT || path.join(DIR, 'fastpass-motion.silent.mp4');
 const FPS = Number(process.env.FPS || 30);
 const DUR = 55;
 

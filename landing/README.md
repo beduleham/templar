@@ -5,8 +5,9 @@
 | 파일 | 내용 |
 | --- | --- |
 | `fastpass.html` | 페이지 본문 (원본). 수정은 이 파일에서 합니다 |
-| `build.sh` | `fastpass.html`을 감싸 호스팅용 `index.html`을 만듭니다 |
+| `build.sh` | `fastpass.html`을 감싸 호스팅용 `index.html`을 만듭니다. 올릴 때는 `media/` 폴더도 함께 올립니다 |
 | `index.html` | 그대로 올리면 되는 완성본 (`build.sh`로 생성) |
+| `media/` | 소개 영상(`fastpass-motion.mp4`)과 포스터 이미지. `motion/build.sh`가 갱신합니다 |
 
 ```bash
 bash landing/build.sh
@@ -15,6 +16,7 @@ bash landing/build.sh
 ## 섹션
 
 1. 히어로: AI 판독 콘솔 연출 (7.6초 반복, 일시정지 버튼, 동작 줄이기 설정 시 정지 화면)
+1-1. 소개 영상: 55초 모션 그래픽 (배경음악·효과음), 장면 바로가기 버튼
 2. 문제의 크기: 347만 건 · 6분 · 167명분
 3. 신고 폭증: 2012·2021·2025 세 시점 그래프
 4. 작동 방식 4단계: 데스크톱은 고정 화면 스크롤, 모바일은 가로 스와이프 카드

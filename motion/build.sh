@@ -19,3 +19,10 @@ ffmpeg -v error -y -i fastpass-motion.silent.mp4 -i fastpass-motion-audio.wav \
 ffmpeg -v error -y -i fastpass-motion-audio.wav -af "$LOUD" -ar 48000 \
   -c:a libmp3lame -b:a 192k fastpass-motion-audio.mp3
 echo "Built motion/fastpass-motion.mp4 and motion/fastpass-motion-audio.mp3"
+
+# keep the landing page's copy of the film and its poster in step
+mkdir -p ../landing/media
+cp fastpass-motion.mp4 ../landing/media/
+ffmpeg -v error -y -ss 27.6 -i fastpass-motion.mp4 -frames:v 1 -vf scale=1600:-1 -q:v 3 ../landing/media/fastpass-motion-poster.jpg
+bash ../landing/build.sh
+echo "Updated landing/media and landing/index.html"

@@ -223,6 +223,47 @@ section { position: relative; }
 .stamp.off { opacity: 0; }
 .demo-note { text-align: right; font: 400 11px/1 var(--mono); color: var(--muted); margin-top: 10px; padding-right: 4px; }
 
+/* ---------- intro film ---------- */
+.film { padding-block: 24px 96px; }
+.film-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 40px; flex-wrap: wrap; }
+.film-head .lede { max-width: 460px; margin-top: 0; font-size: 16px; }
+.film-frame {
+  position: relative; margin-top: 36px; padding: 10px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(20, 29, 61, .92), rgba(12, 18, 40, .92));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 60px 140px -50px rgba(34, 211, 238, .5), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.film-frame > .corners { position: absolute; inset: -12px; --s: 30px; --w: 2px; pointer-events: none; }
+.film-frame video { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 13px; background: #000; }
+.film-play {
+  position: absolute; inset: 10px; border: 0; border-radius: 13px; cursor: pointer; color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: radial-gradient(circle at 50% 50%, rgba(7, 11, 26, .1), rgba(7, 11, 26, .6) 75%);
+}
+.film-play .disc {
+  width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; padding-left: 5px;
+  color: #04111F; background: linear-gradient(135deg, var(--cyan), var(--blue));
+  box-shadow: 0 0 0 12px rgba(34, 211, 238, .18), 0 0 60px rgba(34, 211, 238, .65);
+  transition: transform .2s ease-out, box-shadow .2s ease-out;
+}
+.film-play:hover .disc { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(34, 211, 238, .22), 0 0 70px rgba(34, 211, 238, .8); }
+.film-play .lab { font: 600 14px/1 var(--mono); letter-spacing: .04em; padding: 9px 14px; border-radius: 999px; background: rgba(7, 11, 26, .7); border: 1px solid var(--line-strong); }
+.film-chapters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.film-chapters button {
+  display: inline-flex; align-items: center; gap: 8px; font: 500 14px/1 var(--body); padding: 10px 14px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer;
+}
+.film-chapters button .mono { color: var(--cyan); font-size: 12.5px; }
+.film-chapters button:hover, .film-chapters button.on { color: var(--text); border-color: var(--cyan); }
+@media (max-width: 760px) {
+  .film { padding-block: 8px 72px; }
+  .film-play .disc { width: 72px; height: 72px; }
+  .film-play .disc svg { width: 26px; height: 26px; }
+  .film-play .lab { font-size: 12px; }
+  .film-frame { padding: 6px; border-radius: 16px; }
+  .film-play { inset: 6px; }
+}
+
 /* ---------- problem numbers ---------- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 56px; }
 .stat {
@@ -591,7 +632,10 @@ footer .note { display: grid; gap: 8px; font-size: 13px; margin-top: 18px; }
         <a class="btn btn-primary" href="#contact">시범 도입 문의
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a class="btn btn-ghost" href="#how">작동 방식 보기</a>
+        <a class="btn btn-ghost" href="#video" id="heroFilm">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg>
+          소개 영상 보기 · 55초
+        </a>
       </div>
       <div class="trust-row">
         <span>내부망 설치형</span><span>담당자 최종 승인</span><span>인천 시범 검증 준비 중</span>
@@ -708,6 +752,35 @@ footer .note { display: grid; gap: 8px; font-size: 13px; margin-top: 18px; }
         </div>
       </div>
       <p class="demo-note">연출 화면 · 예시 데이터</p>
+    </div>
+  </div>
+</section>
+
+<!-- INTRO FILM -->
+<section class="film" id="video" aria-labelledby="v-title">
+  <div class="wrap">
+    <div class="film-head">
+      <div>
+        <span class="eyebrow corners"><span class="dot"></span>소개 영상</span>
+        <h2 class="h2" id="v-title">55초로 보는 패스트패스</h2>
+      </div>
+      <p class="lede">문제의 크기부터 AI 판독과 담당자 승인, 인천에서 시작하는 로드맵까지. 배경음악과 효과음이 있으니 소리를 켜고 보세요.</p>
+    </div>
+    <div class="film-frame">
+      <span class="corners" aria-hidden="true"></span>
+      <video id="film" src="media/fastpass-motion.mp4" poster="media/fastpass-motion-poster.jpg" preload="metadata" playsinline aria-label="패스트패스 소개 영상, 55초"></video>
+      <button class="film-play" id="filmPlay" type="button" aria-label="소개 영상 재생 (55초, 소리 있음)">
+        <span class="disc"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M11 7v20l17-10z" fill="currentColor"/></svg></span>
+        <span class="lab">재생 · 0:55 · 소리 있음</span>
+      </button>
+    </div>
+    <div class="film-chapters" id="filmChapters" role="group" aria-label="영상 장면 바로가기">
+      <button type="button" data-t="4.5"><span class="mono">0:04</span>문제의 크기</button>
+      <button type="button" data-t="11.6"><span class="mono">0:11</span>신고 폭증</button>
+      <button type="button" data-t="17.2"><span class="mono">0:17</span>AI 판독과 승인</button>
+      <button type="button" data-t="31"><span class="mono">0:31</span>6분 → 1분대</button>
+      <button type="button" data-t="37"><span class="mono">0:37</span>보안</button>
+      <button type="button" data-t="42.2"><span class="mono">0:42</span>로드맵</button>
     </div>
   </div>
 </section>
@@ -1449,6 +1522,28 @@ footer .note { display: grid; gap: 8px; font-size: 13px; margin-top: 18px; }
   }, { passive: true });
   window.addEventListener('resize', placeCar);
   placeCar();
+
+  /* ---------- intro film ---------- */
+  var film = $('#film'), filmPlay = $('#filmPlay');
+  var filmChaps = $$('#filmChapters button');
+  function startFilm(at) {
+    if (typeof at === 'number') { try { film.currentTime = at; } catch (e) {} }
+    film.controls = true;
+    filmPlay.hidden = true;
+    var pr = film.play();
+    if (pr && pr.catch) pr.catch(function () { filmPlay.hidden = false; });
+  }
+  filmPlay.addEventListener('click', function () { startFilm(); });
+  film.addEventListener('play', function () { filmPlay.hidden = true; film.controls = true; });
+  film.addEventListener('ended', function () { filmPlay.hidden = false; film.controls = false; });
+  film.addEventListener('timeupdate', function () {
+    var ct = film.currentTime;
+    filmChaps.forEach(function (b, i) {
+      var next = filmChaps[i + 1] ? +filmChaps[i + 1].dataset.t : (i === filmChaps.length - 1 ? 48.4 : 99);
+      b.classList.toggle('on', !film.paused && ct >= +b.dataset.t && ct < next);
+    });
+  });
+  filmChaps.forEach(function (b) { b.addEventListener('click', function () { startFilm(+b.dataset.t + 0.05); }); });
 
   /* ---------- inquiry form (demo) ---------- */
   var form = $('#inq'), err = $('#fErr');
